@@ -25,6 +25,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: SITE_DESCRIPTION,
+  keywords: [
+    "카드뉴스 만들기", "인스타그램 카드뉴스", "AI 카드뉴스", "카드뉴스 제작", "인스타 캐러셀",
+    "Instagram carousel maker", "AI carousel generator", "card news maker",
+  ],
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: SITE_DESCRIPTION,
+  },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -52,6 +61,23 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body-md selection:bg-primary-container selection:text-white bg-surface text-on-surface">
+        {/* 구조화 데이터. 검색엔진이 이 사이트를 무료 웹 도구로 알아보게 한다. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              name: SITE_NAME,
+              url: SITE_URL,
+              description: SITE_DESCRIPTION,
+              applicationCategory: "DesignApplication",
+              operatingSystem: "Web",
+              inLanguage: ["ko", "en"],
+              offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
+            }),
+          }}
+        />
         {children}
         <FloatingHome />
         <SiteAnalytics />

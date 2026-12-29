@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import InfoPage, { Section } from "@/components/InfoPage";
 import { TEMPLATES } from "@/lib/templates";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `서비스 소개 · ${SITE_NAME}`,
   description: "키워드나 기사 주소 하나로 인스타그램 카드뉴스(1080×1350)를 만드는 무료 도구입니다.",
+  alternates: { canonical: `${SITE_URL}/about`, languages: { ko: `${SITE_URL}/about`, en: `${SITE_URL}/en/about` } },
 };
 
 export default function AboutPage() {

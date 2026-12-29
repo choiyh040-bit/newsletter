@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import InfoPage, { Section } from "@/components/InfoPage";
-import { ADSENSE_CLIENT, CONTACT_EMAIL, POLICY_DATE, SITE_NAME } from "@/lib/site";
+import { ADSENSE_CLIENT, CONTACT_EMAIL, POLICY_DATE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `개인정보처리방침 · ${SITE_NAME}`,
   description: `${SITE_NAME}가 다루는 정보와 그 처리 방법을 안내합니다.`,
+  alternates: { canonical: `${SITE_URL}/privacy`, languages: { ko: `${SITE_URL}/privacy`, en: `${SITE_URL}/en/privacy` } },
 };
 
 /**

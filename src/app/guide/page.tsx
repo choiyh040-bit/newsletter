@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import InfoPage, { Section } from "@/components/InfoPage";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: `사용법·자주 묻는 질문 · ${SITE_NAME}`,
   description: "카드뉴스를 만들고, 고치고, 내려받는 방법과 자주 묻는 질문을 모았습니다.",
+  alternates: { canonical: `${SITE_URL}/guide`, languages: { ko: `${SITE_URL}/guide`, en: `${SITE_URL}/en/guide` } },
 };
 
 const FAQ: { q: string; a: React.ReactNode }[] = [

@@ -34,4 +34,4 @@ export const POLICY_DATE = "2026년 10월 16일";
  */
 export const ADSENSE_CLIENT = /^ca-pub-\d{10,20}$/.test(process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "")
   ? process.env.NEXT_PUBLIC_ADSENSE_CLIENT!.trim()
-  : "";
+  : "ca-pub-9101891607971549";

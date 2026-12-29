@@ -13,7 +13,9 @@ import {
 import AccentPicker from "./AccentPicker";
 import {
   ALIGN_LABEL,
+  ALIGN_LABEL_EN,
   FONT_LABEL,
+  FONT_LABEL_EN,
   fontFor,
   availableTemplates,
   DEFAULT_ALIGN,
@@ -52,6 +54,23 @@ const SAMPLE_PHOTO = { url: "/sample-photo.svg", credit: "견본", source: "uplo
  * 목록(`src/lib/templates/index.ts`)에 한 줄 추가하면 여기에도 저절로 나온다.
  * 그림을 따로 만들면 템플릿을 고칠 때마다 그림이 낡는다.
  */
+const SAMPLE_EN = normalizeCardNews({
+  title: "Sample",
+  accent: "#1a3a5c",
+  slides: [
+    {
+      kind: "cover",
+      badge: "Trending",
+      sub: "Pop-ups to watch",
+      heading: ["Seoul pop-up", "==visitors doubled==", "this year"],
+      body: [],
+    },
+  ],
+  caption: "",
+  hashtags: [],
+  source: { name: "Sample", url: "" },
+});
+
 const SAMPLE = normalizeCardNews({
   title: "견본",
   accent: "#1a3a5c",
@@ -77,7 +96,8 @@ const SAMPLE = normalizeCardNews({
  * 강조색을 가진 템플릿이면 아래에 강조색 고르기가, 정렬을 고를 수 있는
  * 템플릿이면 좌측/중앙 고르기가 붙는다. 견본에 바로 반영된다.
  */
-export default function TemplatePicker() {
+export default function TemplatePicker({ en = false }: { en?: boolean }) {
+  const sample = en ? SAMPLE_EN : SAMPLE;
   const design = useDesignChoice();
   const selected = templateById(design.templateId);
   /** 템플릿마다 그릴 색. 견본에도 고른 강조색이 그대로 보이게 한다. */
@@ -124,9 +144,9 @@ export default function TemplatePicker() {
   return (
     <div className="mt-6">
       <p className="text-white/50 text-xs font-korean-reg mb-3 text-center">
-        카드 디자인 · {TEMPLATES.length}가지
+        {en ? `Card designs · ${TEMPLATES.length}` : `카드 디자인 · ${TEMPLATES.length}가지`}
         {/* 화면 밖에 카드가 더 있을 때만. 처음 온 사람은 보이는 두세 개가 전부인 줄 알았다. */}
-        {scroll.overflow && <span className="text-primary/80"> · 옆으로 넘겨 보세요 →</span>}
+        {scroll.overflow && <span className="text-primary/80">{en ? " · Swipe for more →" : " · 옆으로 넘겨 보세요 →"}</span>}
       </p>
       {/* 개수가 늘면 가로로 넘겨 본다. 한가운데 정렬은 넘칠 때 왼쪽이 잘리므로
           안쪽 줄을 w-max + mx-auto 로 가운데 둔다. 더 있는 쪽 끝은 흐리게(mask) 해서
@@ -138,7 +158,7 @@ export default function TemplatePicker() {
         className="overflow-x-auto pb-2 -mx-2 px-2"
         style={{ maskImage: scrollMask(scroll), WebkitMaskImage: scrollMask(scroll) }}
       >
-        <div className="flex gap-3 w-max mx-auto" role="radiogroup" aria-label="카드 디자인">
+        <div className="flex gap-3 w-max mx-auto" role="radiogroup" aria-label={en ? "Card designs" : "카드 디자인"}>
           {TEMPLATES.map((template) => {
             const Render = template.Render;
             const isSelected = template.id === selected.id;
@@ -149,10 +169,10 @@ export default function TemplatePicker() {
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                aria-label={template.name}
+                aria-label={en ? (template.nameEn ?? template.name) : template.name}
                 disabled={disabled}
                 onClick={() => chooseTemplate(template.id)}
-                title={template.description}
+                title={en ? (template.descriptionEn ?? template.description) : template.description}
                 className={`flex flex-col items-center gap-2 p-1.5 rounded-xl border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                   isSelected
                     ? "border-primary bg-primary/10"
@@ -178,10 +198,10 @@ export default function TemplatePicker() {
                     }}
                   >
                     <Render
-                      slide={SAMPLE.slides[0]}
-                      accent={SAMPLE.accent}
+                      slide={sample.slides[0]}
+                      accent={sample.accent}
                       total={5}
-                      source={SAMPLE.source}
+                      source={sample.source}
                       photo={template.background === "photo" ? SAMPLE_PHOTO : null}
                       variant={colorsFor(template)}
                       align={template.alignable ? align : DEFAULT_ALIGN}
@@ -194,9 +214,9 @@ export default function TemplatePicker() {
                     isSelected ? "text-white" : "text-white/60"
                   }`}
                 >
-                  {template.name}
+                  {en ? (template.nameEn ?? template.name) : template.name}
                   {disabled && needsPhoto(template) && (
-                    <span className="block text-white/40">사진 필요</span>
+                    <span className="block text-white/40">{en ? "Photo needed" : "사진 필요"}</span>
                   )}
                 </span>
               </button>
@@ -211,7 +231,7 @@ export default function TemplatePicker() {
             <button
               key={side}
               type="button"
-              aria-label={side === "left" ? "이전 디자인 보기" : "다음 디자인 보기"}
+              aria-label={en ? (side === "left" ? "Previous designs" : "More designs") : side === "left" ? "이전 디자인 보기" : "다음 디자인 보기"}
               disabled={atEdge}
               onClick={() => scrollerRef.current?.scrollBy({ left: side === "left" ? -320 : 320, behavior: "smooth" })}
               className={`hidden md:flex absolute top-[38%] -translate-y-1/2 ${
@@ -232,12 +252,13 @@ export default function TemplatePicker() {
               current={colorsFor(selected)}
               onPreset={(variantId) => chooseVariant(selected.id, variantId)}
               onCustom={(color) => chooseCustomAccent(selected.id, color)}
+              en={en}
             />
           )}
           {selected.alignable && (
             <div>
-              <span className="block text-white/70 text-xs font-korean-bold mb-2">정렬</span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="정렬">
+              <span className="block text-white/70 text-xs font-korean-bold mb-2">{en ? "Alignment" : "정렬"}</span>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={en ? "Alignment" : "정렬"}>
                 {(["left", "center"] as const).map((option) => (
                   <button
                     key={option}
@@ -251,7 +272,7 @@ export default function TemplatePicker() {
                         : "border-white/10 text-white/60 hover:bg-white/5"
                     }`}
                   >
-                    {ALIGN_LABEL[option]}
+                    {en ? ALIGN_LABEL_EN[option] : ALIGN_LABEL[option]}
                   </button>
                 ))}
               </div>
@@ -259,8 +280,8 @@ export default function TemplatePicker() {
           )}
           {selected.serifable && (
             <div>
-              <span className="block text-white/70 text-xs font-korean-bold mb-2">서체</span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="서체">
+              <span className="block text-white/70 text-xs font-korean-bold mb-2">{en ? "Typeface" : "서체"}</span>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={en ? "Typeface" : "서체"}>
                 {(["sans", "serif"] as const).map((option) => (
                   <button
                     key={option}
@@ -275,7 +296,7 @@ export default function TemplatePicker() {
                     }`}
                     style={{ fontFamily: option === "serif" ? "'Maru Buri', serif" : undefined }}
                   >
-                    {FONT_LABEL[option]}
+                    {en ? FONT_LABEL_EN[option] : FONT_LABEL[option]}
                   </button>
                 ))}
               </div>

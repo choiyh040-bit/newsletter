@@ -50,6 +50,8 @@ export interface TemplateVariant {
   id: string;
   /** 선택 버튼에 보이는 이름 (예: "검정 · 핫핑크") */
   name: string;
+  /** 영어 화면용 이름 */
+  nameEn?: string;
   /** 카드 바탕색 (#rrggbb). 어두운 색이 아니어도 된다. */
   base: string;
   /** 포인트 한 색 (#rrggbb). 바탕 위에서 혼자 튀는 역할을 한다. */
@@ -75,6 +77,11 @@ export const ALIGN_LABEL: Record<TextAlign, string> = {
   center: "중앙",
 };
 
+export const ALIGN_LABEL_EN: Record<TextAlign, string> = {
+  left: "Left",
+  center: "Center",
+};
+
 /**
  * 고를 수 있는 서체. 처음엔 명조를 별도 템플릿("… · 명조")으로 두었는데, 배치는 같고 서체만 다른 것이라
  * 정렬처럼 **고르는 값**으로 바꿨다(2026-10-30 사용자: "명조는 처음부터 옵션으로 넣고 싶었다").
@@ -86,6 +93,11 @@ export const DEFAULT_FONT: CardFont = "sans";
 export const FONT_LABEL: Record<CardFont, string> = {
   sans: "고딕",
   serif: "명조",
+};
+
+export const FONT_LABEL_EN: Record<CardFont, string> = {
+  sans: "Sans",
+  serif: "Serif",
 };
 
 /** 카드 한 장을 그릴 때 템플릿이 받는 값. */
@@ -123,8 +135,12 @@ export interface Template {
   id: string;
   /** 화면의 선택 버튼에 보이는 이름 */
   name: string;
+  /** 영어 화면용 이름 */
+  nameEn?: string;
   /** 어떤 느낌인지 한 줄 */
   description: string;
+  /** 영어 화면용 설명 */
+  descriptionEn?: string;
   background: BackgroundKind;
   font: FontKind;
   Render: ComponentType<TemplateProps>;

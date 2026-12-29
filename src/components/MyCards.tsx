@@ -10,6 +10,7 @@ import {
   type CardNewsEntry,
 } from "@/lib/cardNewsStore";
 import { formatWhen } from "@/lib/formatWhen";
+import { useEnUi } from "@/lib/uiLang";
 import { DEFAULT_ALIGN, fontFor, resolveColors, templateById } from "@/lib/templates";
 
 /** 목록 썸네일 폭(px). 휴대폰(360px)에서 두 장이 나란히 들어간다. */
@@ -58,6 +59,7 @@ function CoverThumb({ entry }: { entry: CardNewsEntry }) {
  * 보였다. 다만 미리보기를 벗어나면 돌아갈 입구가 없었다. 서버에 저장하지 않으므로 다른 기기에서는 안 보인다.
  */
 export default function MyCards() {
+  const en = useEnUi();
   const history = useCardNewsHistory();
   const loaded = useIsHydrated();
   if (!loaded) return null;
@@ -65,20 +67,20 @@ export default function MyCards() {
   if (history.length === 0) {
     return (
       <div className="glass-panel p-6 text-center" data-my-empty>
-        <p className="text-white/70 text-[15px] font-korean-reg mb-5">아직 이 브라우저에서 만든 카드뉴스가 없습니다.</p>
+        <p className="text-white/70 text-[15px] font-korean-reg mb-5">{en ? "No cards made in this browser yet." : "아직 이 브라우저에서 만든 카드뉴스가 없습니다."}</p>
         <Link
-          href="/"
+          href={en ? "/en" : "/"}
           className="inline-block cta-gradient text-white px-6 py-2.5 rounded-full text-sm font-korean-bold hover:brightness-110 transition-all"
           style={{ color: "#fff" }}
         >
-          카드뉴스 만들러 가기
+          {en ? "Make a carousel" : "카드뉴스 만들러 가기"}
         </Link>
       </div>
     );
   }
 
   const handleDelete = (item: CardNewsEntry) => {
-    if (window.confirm(`"${item.keyword || item.data.title}" 결과를 지울까요? 되돌릴 수 없습니다.`)) {
+    if (window.confirm(en ? `Delete "${item.keyword || item.data.title}"? This cannot be undone.` : `"${item.keyword || item.data.title}" 결과를 지울까요? 되돌릴 수 없습니다.`)) {
       deleteCardNews(item.id);
     }
   };
@@ -86,8 +88,7 @@ export default function MyCards() {
   return (
     <>
       <p className="text-white/45 text-sm font-korean-reg mb-6">
-        {history.length}건 · 이 브라우저에만 저장되며 최근 {MAX_ENTRIES}건까지 보관합니다. 브라우저 데이터를 지우면 함께
-        지워지니, 필요한 카드는 내려받아 두세요.
+        {en ? `${history.length} saved · Stored in this browser only, keeping the latest ${MAX_ENTRIES}. Clearing browser data deletes them, so download the ones you need.` : `${history.length}건 · 이 브라우저에만 저장되며 최근 ${MAX_ENTRIES}건까지 보관합니다. 브라우저 데이터를 지우면 함께 지워지니, 필요한 카드는 내려받아 두세요.`}
       </p>
       <div className="flex flex-wrap gap-3" data-my-list>
         {history.map((item) => (
@@ -104,12 +105,12 @@ export default function MyCards() {
                   {item.keyword || item.data.title}
                 </span>
                 <span className="block mt-0.5 text-white/40 text-xs font-korean-reg">
-                  {formatWhen(item.createdAt)} · {item.data.slides.length}장
+                  {formatWhen(item.createdAt, en)} · {item.data.slides.length}{en ? " slides" : "장"}
                 </span>
               </Link>
               <button
                 onClick={() => handleDelete(item)}
-                aria-label="이 결과 삭제"
+                aria-label={en ? "Delete this result" : "이 결과 삭제"}
                 className="w-7 h-7 -mr-1 rounded-lg flex-shrink-0 flex items-center justify-center text-white/30 hover:text-red-400 hover:bg-white/5 transition-colors"
               >
                 <span translate="no" className="material-symbols-outlined notranslate text-[16px]">close</span>

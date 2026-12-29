@@ -39,6 +39,8 @@ export const TEMPLATES: Template[] = [
     id: "gradient-center",
     name: "그라데이션 · 고딕",
     description: "그라데이션 위 반투명 카드. 중앙 정렬",
+    nameEn: "Gradient · Sans",
+    descriptionEn: "Translucent card on a gradient. Centered",
     background: "color",
     font: "sans",
     Render: GradientCenter,
@@ -49,6 +51,8 @@ export const TEMPLATES: Template[] = [
     id: "photo-gradient",
     name: "사진 · 반투명 카드",
     description: "장마다 다른 사진 위에 반투명 카드. 표지는 사진 위에 큰 제목",
+    nameEn: "Photo · Translucent card",
+    descriptionEn: "Translucent card over a photo on each slide. Big title on the cover photo",
     background: "photo",
     font: "sans",
     Render: PhotoStory,
@@ -59,6 +63,8 @@ export const TEMPLATES: Template[] = [
     id: "cream-bold",
     name: "크림 바탕 · 굵은 고딕",
     description: "크림 바탕에 아주 굵은 검정 제목, 핵심어만 강조색. 중앙 정렬",
+    nameEn: "Cream · Bold sans",
+    descriptionEn: "Very bold black title on cream, accent colour on keywords. Centered",
     background: "color",
     font: "sans",
     Render: CreamBold,
@@ -69,6 +75,8 @@ export const TEMPLATES: Template[] = [
     id: "photo-frame",
     name: "흰 바탕 · 사진 상자",
     description: "흰 바탕에 둥근 사진을 크게 얹는다. 좌측 정렬",
+    nameEn: "White · Photo box",
+    descriptionEn: "Big rounded photo on white. Left aligned",
     background: "photo",
     font: "sans",
     Render: PhotoFrame,
@@ -78,6 +86,8 @@ export const TEMPLATES: Template[] = [
     id: "photo-caption",
     name: "사진 · 자막",
     description: "장마다 다른 사진에 상자 없이 자막처럼. 강조어만 한 색",
+    nameEn: "Photo · Caption",
+    descriptionEn: "Caption-style text over a photo, no box. One accent colour",
     background: "photo",
     font: "sans",
     Render: PhotoCaption,
@@ -88,6 +98,8 @@ export const TEMPLATES: Template[] = [
     id: "dark-numbered",
     name: "검정 · 번호 정리",
     description: "표지는 사진 아래 큰 제목, 상세는 큰 번호와 글 상자. 목록·팁 정리에",
+    nameEn: "Black · Numbered",
+    descriptionEn: "Photo and big title on the cover, big numbers and text boxes inside. For lists and tips",
     background: "photo",
     font: "sans",
     Render: DarkNumbered,
@@ -98,6 +110,8 @@ export const TEMPLATES: Template[] = [
     id: "hand-note",
     name: "손글씨 메모",
     description: "종이 위 손글씨, 형광펜과 빨간 펜. 중앙 정렬",
+    nameEn: "Handwritten memo",
+    descriptionEn: "Handwriting on paper, highlighter and red pen. Centered",
     background: "color",
     font: "hand",
     Render: HandNote,
@@ -107,6 +121,8 @@ export const TEMPLATES: Template[] = [
     id: "doc-page",
     name: "문서 페이지",
     description: "흰 문서 한 쪽처럼. 굵은 제목, 구분선, 체크한 주제",
+    nameEn: "Document page",
+    descriptionEn: "Like a white document page. Bold title, rules, checked topics",
     background: "color",
     font: "sans",
     Render: DocPage,
@@ -116,6 +132,8 @@ export const TEMPLATES: Template[] = [
     id: "dark-neon",
     name: "어두운 바탕 · 네온",
     description: "거의 검정 위에 형광 한 색. 좌측 정렬",
+    nameEn: "Dark · Neon",
+    descriptionEn: "One neon colour on near-black. Left aligned",
     background: "color",
     font: "sans",
     Render: DarkNeon,
@@ -127,6 +145,8 @@ export const TEMPLATES: Template[] = [
     id: "light-accent",
     name: "흰 바탕 · 강조색",
     description: "흰 바탕에 강조색 한 색. 좌측 정렬",
+    nameEn: "White · Accent",
+    descriptionEn: "One accent colour on white. Left aligned",
     background: "color",
     font: "sans",
     // 레이아웃은 네온과 같다. 컴포넌트는 바탕 밝기를 보고 글자색을 뒤집는다.
@@ -203,7 +223,7 @@ export function resolveColors(
 ): TemplateVariant | null {
   const preset = variantFor(template, variantId);
   if (!preset || !isHexColor(customAccent)) return preset;
-  return { ...preset, id: CUSTOM_VARIANT_ID, name: "직접 고른 색", neon: customAccent };
+  return { ...preset, id: CUSTOM_VARIANT_ID, name: "직접 고른 색", nameEn: "Custom colour", neon: customAccent };
 }
 
 /** 직접 고른 강조색을 쓰는 중임을 나타내는 id. 색 조합 id 와 겹치지 않는다. */
@@ -228,4 +248,9 @@ export function availableTemplates(): Template[] {
 export const BACKGROUND_LABEL: Record<BackgroundKind, string> = {
   color: "색 배경",
   photo: "사진 배경",
+};
+
+export const BACKGROUND_LABEL_EN: Record<BackgroundKind, string> = {
+  color: "Colour",
+  photo: "Photo",
 };

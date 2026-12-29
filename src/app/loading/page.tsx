@@ -205,7 +205,19 @@ function LoadingContent() {
       error.includes("PERMISSION_DENIED") ||
       error.includes("GEMINI_API_KEY가 설정되지");
 
-    const displayError = isTimeout
+    const displayError = en
+      ? isTimeout
+        ? "Creation took too long.\n\nThis happens with long articles or a busy server. Try again, and if it keeps happening, try a different article."
+        : isAuth
+        ? "The API key did not reach the server properly.\n\nCheck the GEMINI_API_KEY environment variable in Vercel."
+        : isModelGone
+        ? "The AI model is no longer available.\nRetrying will not help; the MODEL value in src/app/api/generate/route.ts needs updating."
+        : isRateLimit
+          ? "The AI usage limit has been reached.\nPlease try again later."
+          : isBusy
+            ? "The AI server is busy. Please try again in a moment."
+            : error
+      : isTimeout
       ? "생성이 제한 시간을 넘겼습니다.\n\n기사가 길거나 서버가 붐빌 때 생깁니다. 다시 시도해 보시고, 계속 같으면 기사 본문이 아주 긴 경우이니 다른 기사로 한 번 확인해 주세요."
       : isAuth
       ? "API 키가 서버에 제대로 전달되지 않았습니다.\n\nVercel의 환경변수 GEMINI_API_KEY 값을 확인하세요. 따옴표나 공백이 섞여 있지 않아야 하고, Google AI Studio에서 만든 키여야 합니다(클라우드 콘솔의 OAuth 자격증명이 아닙니다). 값을 고친 뒤에는 반드시 재배포해야 반영됩니다."
@@ -223,7 +235,19 @@ function LoadingContent() {
           <span translate="no" className="material-symbols-outlined notranslate text-red-400 text-4xl">error</span>
         </div>
         <h2 className="font-korean-bold text-2xl text-white">
-          {isTimeout
+          {en
+            ? isTimeout
+              ? "Timed out"
+              : isAuth
+              ? "Check the API key settings"
+              : isModelGone
+              ? "AI model settings need fixing"
+              : isRateLimit
+                ? "Usage limit"
+                : isBusy
+                  ? "Server busy"
+                  : "Something went wrong"
+            : isTimeout
             ? "시간이 초과됐습니다"
             : isAuth
             ? "API 키 설정을 확인해주세요"
@@ -241,7 +265,7 @@ function LoadingContent() {
             onClick={() => router.back()}
             className="px-6 py-3 rounded-xl border border-white/10 text-white hover:bg-white/5 transition-colors font-korean-reg"
           >
-            돌아가기
+            {en ? "Go back" : "돌아가기"}
           </button>
           <button
             onClick={() => {
@@ -252,7 +276,7 @@ function LoadingContent() {
             }}
             className="px-6 py-3 rounded-xl cta-gradient text-white font-korean-bold"
           >
-            다시 시도
+            {en ? "Try again" : "다시 시도"}
           </button>
         </div>
       </div>
@@ -266,7 +290,7 @@ function LoadingContent() {
         {/* 휴대폰에서 로고·알약·버튼이 다 두 줄로 접혔다("CardGen / AI").
             줄바꿈을 막고, 본문 제목과 같은 말인 알약은 휴대폰에서 숨긴다. */}
         <nav className="flex justify-between items-center gap-3 px-4 md:px-12 h-full max-w-7xl mx-auto whitespace-nowrap">
-          <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+          <Link href={en ? "/en" : "/"} className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
             <div className="w-7 h-7 rounded-lg cta-gradient flex items-center justify-center">
               <span translate="no" className="material-symbols-outlined notranslate text-white text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
             </div>
@@ -358,7 +382,7 @@ function LoadingContent() {
           {/* Status */}
           <div className="text-center space-y-3 mb-10 max-w-2xl">
             <h2 className="font-korean-bold text-xl md:text-3xl text-white leading-tight whitespace-nowrap">
-              인스타그램 카드뉴스 {en ? "Creating..." : "생성 중..."}
+              {en ? "Creating your Instagram carousel..." : "인스타그램 카드뉴스 생성 중..."}
             </h2>
             {/* 단계와 흐른 시간을 한 줄에 나란히 두면 휴대폰에서 둘 다 두 줄로
                 접혔다. 줄을 나누고 각 줄은 접히지 않게 한다. */}
@@ -398,7 +422,7 @@ function LoadingContent() {
 
 export default function LoadingPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white">로딩 중...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white">Loading...</div>}>
       <LoadingContent />
     </Suspense>
   );

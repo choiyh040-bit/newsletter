@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ADSENSE_CLIENT } from "@/lib/site";
+import { useEnUi } from "@/lib/uiLang";
 
 declare global {
   interface Window {
@@ -20,6 +21,7 @@ declare global {
  * 누르기 쉬운 자리는 애드센스 정책 위반이다. 카드 이미지 안에는 넣지 않는다.
  */
 export default function AdSlot({ slot, className, height }: { slot: string; className?: string; height: number }) {
+  const en = useEnUi();
   const ref = useRef<HTMLModElement>(null);
   const enabled = Boolean(ADSENSE_CLIENT && /^\d{6,20}$/.test(slot));
 
@@ -35,7 +37,7 @@ export default function AdSlot({ slot, className, height }: { slot: string; clas
   if (!enabled) return null;
   return (
     <div className={className} style={{ width: "100%", minHeight: height }}>
-      <p className="text-white/25 text-[10px] mb-1 text-center">광고</p>
+      <p className="text-white/25 text-[10px] mb-1 text-center">{en ? "Ad" : "광고"}</p>
       <ins
         ref={ref}
         className="adsbygoogle"

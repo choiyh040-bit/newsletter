@@ -8,6 +8,7 @@ interface Props {
   current: TemplateVariant | null;
   onPreset: (variantId: string) => void;
   onCustom: (color: string) => void;
+  en?: boolean;
 }
 
 /**
@@ -19,7 +20,7 @@ interface Props {
  *
  * 색 조합이 없는 템플릿에서는 아무것도 그리지 않는다.
  */
-export default function AccentPicker({ template, current, onPreset, onCustom }: Props) {
+export default function AccentPicker({ template, current, onPreset, onCustom, en = false }: Props) {
   const presets = template.variants;
   if (!presets || presets.length === 0) return null;
 
@@ -28,8 +29,8 @@ export default function AccentPicker({ template, current, onPreset, onCustom }: 
   return (
     <div>
       <div className="flex items-baseline justify-between mb-3">
-        <span className="text-white/70 text-xs font-korean-bold">강조색</span>
-        <span className="text-white/40 text-xs">{current?.name}</span>
+        <span className="text-white/70 text-xs font-korean-bold">{en ? "Accent colour" : "강조색"}</span>
+        <span className="text-white/40 text-xs">{en ? (current?.nameEn ?? current?.name) : current?.name}</span>
       </div>
       <div className="flex flex-wrap gap-2">
         {presets.map((option) => {
@@ -39,8 +40,8 @@ export default function AccentPicker({ template, current, onPreset, onCustom }: 
               key={option.id}
               type="button"
               onClick={() => onPreset(option.id)}
-              title={option.name}
-              aria-label={option.name}
+              title={en ? (option.nameEn ?? option.name) : option.name}
+              aria-label={en ? (option.nameEn ?? option.name) : option.name}
               aria-pressed={isCurrent}
               className={`w-9 h-9 rounded-full border transition-transform hover:scale-110 ${
                 isCurrent ? "border-white/70 scale-110" : "border-white/15"
@@ -58,7 +59,7 @@ export default function AccentPicker({ template, current, onPreset, onCustom }: 
         {/* 직접 고르기. 브라우저 기본 색상 선택기를 쓴다. 휴대폰에서도
             그 기기의 선택기가 뜬다. 무지개 테두리로 "아무 색이나"를 알린다. */}
         <label
-          title="강조색 직접 고르기"
+          title={en ? "Pick your own accent colour" : "강조색 직접 고르기"}
           className={`relative w-9 h-9 rounded-full border cursor-pointer transition-transform hover:scale-110 flex items-center justify-center ${
             isCustom ? "border-white/70 scale-110" : "border-white/15"
           }`}
@@ -80,7 +81,7 @@ export default function AccentPicker({ template, current, onPreset, onCustom }: 
           )}
           <input
             type="color"
-            aria-label="강조색 직접 고르기"
+            aria-label={en ? "Pick your own accent colour" : "강조색 직접 고르기"}
             className="absolute inset-0 opacity-0 cursor-pointer"
             value={current?.neon ?? "#ff2d78"}
             onChange={(e) => onCustom(e.target.value)}

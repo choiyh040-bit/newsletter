@@ -10,6 +10,14 @@ export interface MenuItem {
   label: string;
 }
 
+export const SITE_MENU_EN: MenuItem[] = [
+  { href: "/en", label: "Home · Carousel maker" },
+  { href: "/my", label: "My cards" },
+  { href: "/en/guide", label: "Guide & FAQ" },
+  { href: "/en/about", label: "About" },
+  { href: "/?lang=ko", label: "한국어" },
+];
+
 export const SITE_MENU: MenuItem[] = [
   { href: "/", label: "홈 · 카드뉴스 만들기" },
   { href: "/my", label: "내 카드뉴스" },

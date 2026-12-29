@@ -18,6 +18,8 @@ export default function EnHome() {
 
   useEffect(() => {
     chooseLang("en");
+    // 주소에 언어가 없는 화면(미리보기·내 카드뉴스)이 영어 UI 를 그리도록 기억한다.
+    document.cookie = "lang_pref=en; path=/; max-age=31536000; samesite=lax";
   }, []);
 
   const handleGenerate = () => {
@@ -101,7 +103,7 @@ export default function EnHome() {
               </p>
               <LangPicker label="Card language" />
               <TonePicker en />
-              <TemplatePicker />
+              <TemplatePicker en />
             </div>
 
             <div className="flex justify-center gap-8 md:gap-16 mt-14">

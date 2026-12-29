@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import InfoPage from "@/components/InfoPage";
-import MyCards from "@/components/MyCards";
+import MyPageClient from "./MyPageClient";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,9 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function MyPage() {
-  return (
-    <InfoPage title="내 카드뉴스" lead="이 브라우저에서 만든 카드뉴스입니다. 누르면 미리보기로 열려 디자인을 바꾸거나 다시 내려받을 수 있습니다.">
-      <MyCards />
-    </InfoPage>
-  );
+  return <MyPageClient />;
 }

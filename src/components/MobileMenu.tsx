@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { SITE_MENU, type MenuItem } from "@/lib/siteMenu";
+import { SITE_MENU, SITE_MENU_EN, type MenuItem } from "@/lib/siteMenu";
 
 /**
  * 휴대폰용 메뉴(☰). 넓은 화면에서는 숨는다(`md:hidden`) — 그때는 머리의 가로 메뉴가 보인다.
@@ -18,7 +18,7 @@ import { SITE_MENU, type MenuItem } from "@/lib/siteMenu";
  * 걸려 있으면 그 안의 `position: fixed` 가 화면이 아니라 머리를 기준으로 잡혀서, 어두운 막이
  * 머리 높이로 쪼그라들고 바깥을 눌러도 닫히지 않았다.
  */
-export default function MobileMenu({ extra = [] }: { extra?: MenuItem[] }) {
+export default function MobileMenu({ extra = [], en = false }: { extra?: MenuItem[]; en?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
 
@@ -35,13 +35,14 @@ export default function MobileMenu({ extra = [] }: { extra?: MenuItem[] }) {
     };
   }, [open]);
 
-  const items = [SITE_MENU[0], ...extra, ...SITE_MENU.slice(1)];
+  const menu = en ? SITE_MENU_EN : SITE_MENU;
+  const items = [menu[0], ...extra, ...menu.slice(1)];
 
   return (
     <div className="md:hidden">
       <button
         type="button"
-        aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
+        aria-label={en ? (open ? "Close menu" : "Open menu") : open ? "메뉴 닫기" : "메뉴 열기"}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
@@ -61,7 +62,7 @@ export default function MobileMenu({ extra = [] }: { extra?: MenuItem[] }) {
             />
             <nav
               id={id}
-              aria-label="사이트 메뉴"
+              aria-label={en ? "Site menu" : "사이트 메뉴"}
               className="fixed left-0 right-0 top-16 z-50 bg-surface border-b border-white/10 shadow-2xl ko-text"
             >
               <ul

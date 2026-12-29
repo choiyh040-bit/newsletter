@@ -37,12 +37,19 @@ const FIELD_LABEL: Record<Field, string> = {
   note: "한 마디",
 };
 
+const FIELD_LABEL_EN: Record<Field, string> = {
+  heading: "Headline",
+  body: "Body",
+  note: "Note",
+};
+
 export default function SlideEditor({
   data,
   index,
   onChange,
   onAddSlide,
   onDeleteSlide,
+  en = false,
 }: {
   data: CardNews;
   /** 지금 보고 있는 장 */
@@ -50,6 +57,7 @@ export default function SlideEditor({
   onChange: (next: CardNews) => void;
   onAddSlide: () => void;
   onDeleteSlide: () => void;
+  en?: boolean;
 }) {
   const slide = data.slides[index];
   const isCover = slide.kind === "cover";
@@ -117,17 +125,17 @@ export default function SlideEditor({
       <div className="flex items-center justify-between">
         <h4 className="text-white font-korean-bold text-sm flex items-center gap-2">
           <span translate="no" className="material-symbols-outlined notranslate text-primary text-sm">edit</span>
-          {index + 1}번 장 고치기
+          {en ? `Edit slide ${index + 1}` : `${index + 1}번 장 고치기`}
         </h4>
         <span className="text-white/35 text-xs">
-          {slide.kind === "cover" ? "표지" : slide.kind === "outro" ? "마무리" : "상세"}
+          {slide.kind === "cover" ? (en ? "Cover" : "표지") : slide.kind === "outro" ? (en ? "Closing" : "마무리") : en ? "Detail" : "상세"}
         </span>
       </div>
 
       {/* 배지와 소제목 */}
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="block text-white/50 text-xs mb-1.5">배지</span>
+          <span className="block text-white/50 text-xs mb-1.5">{en ? "Badge" : "배지"}</span>
           <input
             value={slide.badge}
             onChange={(e) => patchSlide({ badge: e.target.value })}
@@ -136,7 +144,7 @@ export default function SlideEditor({
         </label>
         <label className="block">
           <span className="block text-white/50 text-xs mb-1.5">
-            소제목 {isCover ? "(표지 서명)" : isDetail ? "(장 설명)" : "(안 쓰임)"}
+            {en ? "Subtitle" : "소제목"} {isCover ? (en ? "(cover line)" : "(표지 서명)") : isDetail ? (en ? "(slide note)" : "(장 설명)") : en ? "(unused)" : "(안 쓰임)"}
           </span>
           <input
             value={slide.sub}
@@ -155,35 +163,35 @@ export default function SlideEditor({
           <div key={field}>
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-white/50 text-xs">
-                {FIELD_LABEL[field]}
+                {en ? FIELD_LABEL_EN[field] : FIELD_LABEL[field]}
                 <span
                   className={
                     blocked[field] ? "text-amber-300 ml-1.5" : "text-white/30 ml-1.5"
                   }
                 >
-                  {lines} / {max}줄
+                  {lines} / {max}{en ? " lines" : "줄"}
                 </span>
               </span>
               <span className="flex gap-1.5">
                 <button
                   onClick={() => wrap(field, "*")}
-                  title="고른 글자를 포인트 컬러로"
+                  title={en ? "Colour the selected text" : "고른 글자를 포인트 컬러로"}
                   className="px-2 py-0.5 rounded text-xs border border-white/15 text-white/70 hover:bg-white/10 transition-colors"
                 >
-                  색
+                  {en ? "Colour" : "색"}
                 </button>
                 <button
                   onClick={() => wrap(field, "==")}
-                  title="고른 글자에 형광펜"
+                  title={en ? "Highlight the selected text" : "고른 글자에 형광펜"}
                   className="px-2 py-0.5 rounded text-xs border border-white/15 text-white/70 hover:bg-white/10 transition-colors"
                 >
-                  형광펜
+                  {en ? "Highlight" : "형광펜"}
                 </button>
               </span>
             </div>
             {blocked[field] && (
               <p className="text-amber-300 text-xs mb-1.5 font-korean-reg">
-                이 칸은 최대 {max}줄입니다. 줄을 더 넣으려면 먼저 한 줄을 줄이세요.
+                {en ? `Up to ${max} lines here. Remove a line first to add another.` : `이 칸은 최대 ${max}줄입니다. 줄을 더 넣으려면 먼저 한 줄을 줄이세요.`}
               </p>
             )}
             <textarea
@@ -201,10 +209,9 @@ export default function SlideEditor({
       })}
 
       <p className="text-white/30 text-xs leading-relaxed font-korean-reg">
-        줄바꿈 하나가 카드의 한 줄입니다.
-        글자를 고른 뒤 위 버튼을 누르면 강조가 걸립니다
-        (<span className="text-white/50">*색*</span>,{" "}
-        <span className="text-white/50">==형광펜==</span>).
+        {en ? "Each line break is one line on the card. Select text, then use the buttons above to emphasise it" : "줄바꿈 하나가 카드의 한 줄입니다. 글자를 고른 뒤 위 버튼을 누르면 강조가 걸립니다"}
+        (<span className="text-white/50">{en ? "*colour*" : "*색*"}</span>,{" "}
+        <span className="text-white/50">{en ? "==highlight==" : "==형광펜=="}</span>).
       </p>
 
       {/* 장 추가·삭제 */}
@@ -214,18 +221,18 @@ export default function SlideEditor({
           disabled={data.slides.length >= MAX_SLIDES}
           className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/80 text-sm hover:bg-white/5 transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
         >
-          뒤에 장 추가
+          {en ? "Add slide after" : "뒤에 장 추가"}
         </button>
         <button
           onClick={onDeleteSlide}
           disabled={data.slides.length <= 2}
           className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/60 text-sm hover:bg-red-500/10 hover:text-red-300 hover:border-red-400/30 transition-colors disabled:opacity-30"
         >
-          이 장 삭제
+          {en ? "Delete this slide" : "이 장 삭제"}
         </button>
       </div>
       <p className="text-white/25 text-xs font-korean-reg">
-        최대 {MAX_SLIDES}장입니다. 첫 장은 표지, 마지막 장은 마무리로 그려집니다.
+        {en ? `Up to ${MAX_SLIDES} slides. The first is the cover, the last is the closing slide.` : `최대 ${MAX_SLIDES}장입니다. 첫 장은 표지, 마지막 장은 마무리로 그려집니다.`}
       </p>
     </div>
   );

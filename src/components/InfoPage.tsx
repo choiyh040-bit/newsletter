@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/site";
 import MobileMenu from "./MobileMenu";
-import { SITE_MENU } from "@/lib/siteMenu";
+import { SITE_MENU, SITE_MENU_EN } from "@/lib/siteMenu";
 
 /**
  * 소개·사용법·개인정보처리방침·이용약관 같은 글 페이지의 틀.
@@ -52,13 +52,13 @@ export default function InfoPage({
           </Link>
           <div className="flex items-center gap-1.5">
             <nav className="hidden md:flex items-center gap-6 mr-4">
-              {SITE_MENU.slice(1).map((m) => (
+              {(en ? SITE_MENU_EN : SITE_MENU).slice(1).map((m) => (
                 <Link key={m.href} href={m.href} className="text-white/55 hover:text-primary text-sm transition-colors">
                   {m.label.split(" · ")[0]}
                 </Link>
               ))}
             </nav>
-            <MobileMenu />
+            <MobileMenu en={en} />
             <Link
               href={en ? "/en" : "/"}
               className="cta-gradient text-white px-4 md:px-5 py-2 rounded-full text-sm font-korean-bold hover:brightness-110 transition-all whitespace-nowrap"

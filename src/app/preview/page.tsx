@@ -35,7 +35,10 @@ import {
   templateById,
   resolveColors,
   ALIGN_LABEL,
+  ALIGN_LABEL_EN,
+  BACKGROUND_LABEL_EN,
   FONT_LABEL,
+  FONT_LABEL_EN,
   fontFor,
   DEFAULT_ALIGN,
   type TextAlign,
@@ -46,6 +49,7 @@ import AdSlot, { AD_SLOTS } from "@/components/AdSlot";
 import MobileMenu from "@/components/MobileMenu";
 import { assignLooks, CAPTION_LOOKS } from "@/lib/templates/captionLooks";
 import { usePhotoTones } from "@/lib/photoTone";
+import { useEnUi } from "@/lib/uiLang";
 
 /** 미리보기에서 카드를 줄여 보여줄 비율. 캡처는 항상 원본 크기로 한다. */
 const PREVIEW_SCALE = 0.42;
@@ -60,6 +64,7 @@ type CopyTarget = "caption" | "hashtags" | "sources";
 const noopSubscribe = () => () => {};
 
 function PreviewContent() {
+  const en = useEnUi();
   const router = useRouter();
   const searchParams = useSearchParams();
   const history = useCardNewsHistory();
@@ -165,10 +170,10 @@ function PreviewContent() {
     const lines: string[] = [];
     for (const src of ["Pixabay", "Unsplash"] as const) {
       const names = [...new Set(photos.filter((p) => p.source === src).map((p) => p.credit))];
-      if (names.length) lines.push(`사진: ${names.join(", ")} · ${src}`);
+      if (names.length) lines.push(`${en ? "Photo" : "사진"}: ${names.join(", ")} · ${src}`);
     }
     for (const p of photos.filter((p) => p.source !== "Pixabay" && p.source !== "Unsplash")) {
-      lines.push(`사진: ${photoCredit(p)}${p.pageUrl ? ` ${p.pageUrl}` : ""}`);
+      lines.push(`${en ? "Photo" : "사진"}: ${photoCredit(p)}${p.pageUrl ? ` ${p.pageUrl}` : ""}`);
     }
     return lines;
   })();
@@ -204,16 +209,16 @@ function PreviewContent() {
         ...data,
         slides: data.slides.map((sl, i) =>
           i >= current && i < current + urls.length
-            ? { ...sl, userPhoto: { url: urls[i - current], credit: "직접 올린 사진", license: "사용자 제공", pageUrl: "", source: "upload" } }
+            ? { ...sl, userPhoto: { url: urls[i - current], credit: en ? "Your photo" : "직접 올린 사진", license: en ? "Provided by you" : "사용자 제공", pageUrl: "", source: "upload" } }
             : sl
         ),
       });
-      if (urls.length > 1) setUploadNote(`${current + 1}~${current + urls.length}번째 장에 사진 ${urls.length}장을 넣었습니다.`);
+      if (urls.length > 1) setUploadNote(en ? `Added ${urls.length} photo(s) to slides ${current + 1}–${current + urls.length}.` : `${current + 1}~${current + urls.length}번째 장에 사진 ${urls.length}장을 넣었습니다.`);
       if (files.length > urls.length) {
-        setUploadNote((n) => `${n ? n + " " : ""}장이 모자라 ${files.length - urls.length}장은 넣지 않았습니다.`);
+        setUploadNote((n) => `${n ? n + " " : ""}${en ? `Not enough slides, so ${files.length - urls.length} photo(s) were left out.` : `장이 모자라 ${files.length - urls.length}장은 넣지 않았습니다.`}`);
       }
     } catch {
-      setUploadError("사진을 읽지 못했습니다. JPG·PNG 사진인지 확인해 주세요.");
+      setUploadError(en ? "Could not read that photo. Please check it is a JPG or PNG." : "사진을 읽지 못했습니다. JPG·PNG 사진인지 확인해 주세요.");
     }
   };
 
@@ -237,7 +242,7 @@ function PreviewContent() {
       });
       const body = (await res.json().catch(() => ({}))) as { photo?: CardNews["photo"] | null };
       if (!res.ok || !body.photo) {
-        setUploadError("더 보여 드릴 사진을 찾지 못했습니다.");
+        setUploadError(en ? "No more photos to show." : "더 보여 드릴 사진을 찾지 못했습니다.");
         return;
       }
       if (!entry) return;
@@ -247,7 +252,7 @@ function PreviewContent() {
         slides: data.slides.map((sl, i) => (i === current ? { ...sl, photo: body.photo! } : sl)),
       });
     } catch {
-      setUploadError("사진을 찾지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      setUploadError(en ? "Could not find a photo. Please try again in a moment." : "사진을 찾지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       setPhotoBusy(false);
     }
@@ -304,7 +309,7 @@ function PreviewContent() {
       target === "caption"
         ? captionText
         : target === "sources"
-          ? sourceList.map((s) => `출처: ${s.name} ${s.url}`.trim()).join("\n")
+          ? sourceList.map((s) => `${en ? "Source" : "출처"}: ${s.name} ${s.url}`.trim()).join("\n")
           : data.hashtags.map((tag) => `#${tag}`).join(" ");
     await navigator.clipboard.writeText(text);
     setCopied(target);
@@ -319,12 +324,12 @@ function PreviewContent() {
     const node = cardRefs.current[current];
     if (!node) return;
     setExportError(null);
-    setExporting("한 장 저장 중...");
+    setExporting(en ? "Saving slide..." : "한 장 저장 중...");
     try {
       if (inApp) setGallery(await renderCardImages([node]));
       else await downloadCard(node, `${baseName}-${String(current + 1).padStart(2, "0")}.png`);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : "저장에 실패했습니다.");
+      setExportError(err instanceof Error ? err.message : en ? "Saving failed." : "저장에 실패했습니다.");
     } finally {
       setExporting(null);
     }
@@ -334,13 +339,13 @@ function PreviewContent() {
     const nodes = cardRefs.current.filter((n): n is HTMLDivElement => n !== null);
     if (nodes.length === 0) return;
     setExportError(null);
-    setExporting(`0 / ${nodes.length} 저장 중...`);
+    setExporting(en ? `Saving 0 / ${nodes.length}...` : `0 / ${nodes.length} 저장 중...`);
     try {
-      const progress = (done: number, count: number) => setExporting(`${done} / ${count} 저장 중...`);
+      const progress = (done: number, count: number) => setExporting(en ? `Saving ${done} / ${count}...` : `${done} / ${count} 저장 중...`);
       if (inApp) setGallery(await renderCardImages(nodes, progress));
       else await downloadAllCards(nodes, `${baseName}.zip`, progress);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : "저장에 실패했습니다.");
+      setExportError(err instanceof Error ? err.message : en ? "Saving failed." : "저장에 실패했습니다.");
     } finally {
       setExporting(null);
     }
@@ -356,9 +361,9 @@ function PreviewContent() {
     const blank: CardSlide = {
       slideNumber: 0, // normalizeCardNews 가 다시 매긴다
       kind: "detail",
-      badge: data.slides[current]?.badge ?? "뉴스",
+      badge: data.slides[current]?.badge ?? (en ? "News" : "뉴스"),
       sub: "",
-      heading: [[{ text: "새 장 헤드라인", style: "plain" }]],
+      heading: [[{ text: en ? "New slide headline" : "새 장 헤드라인", style: "plain" }]],
       body: [],
       note: [],
     };
@@ -387,7 +392,7 @@ function PreviewContent() {
   if (!loaded) {
     return (
       <div className="min-h-screen flex items-center justify-center text-white/60 font-korean-reg">
-        불러오는 중...
+        {en ? "Loading..." : "불러오는 중..."}
       </div>
     );
   }
@@ -398,15 +403,15 @@ function PreviewContent() {
         <div className="w-20 h-20 rounded-2xl glass-panel flex items-center justify-center">
           <span translate="no" className="material-symbols-outlined notranslate text-primary text-4xl">article</span>
         </div>
-        <h2 className="font-korean-bold text-2xl text-white">생성된 카드뉴스가 없습니다</h2>
+        <h2 className="font-korean-bold text-2xl text-white">{en ? "No cards yet" : "생성된 카드뉴스가 없습니다"}</h2>
         <p className="text-white/50 font-korean-reg max-w-sm">
-          홈에서 키워드나 기사 URL을 입력하고 생성하기를 눌러주세요.
+          {en ? "Enter a keyword or article URL on the home page and press Create." : "홈에서 키워드나 기사 URL을 입력하고 생성하기를 눌러주세요."}
         </p>
         <button
-          onClick={() => router.push("/")}
+          onClick={() => router.push(en ? "/en" : "/")}
           className="cta-gradient text-white px-8 py-3 rounded-xl font-korean-bold hover:scale-105 transition-transform"
         >
-          홈으로 돌아가기
+          {en ? "Back to home" : "홈으로 돌아가기"}
         </button>
       </div>
     );
@@ -417,27 +422,27 @@ function PreviewContent() {
       {gallery && (
         <div
           role="dialog"
-          aria-label="카드 이미지 저장"
+          aria-label={en ? "Save card images" : "카드 이미지 저장"}
           data-gallery
           className="fixed inset-0 z-[10000] bg-black/90 overflow-y-auto"
         >
           <div className="sticky top-0 bg-black/80 backdrop-blur px-4 py-3 flex items-center gap-3 border-b border-white/10">
             <p className="flex-1 text-white/85 text-sm font-korean-reg leading-snug">
-              사진을 <strong className="text-white">길게 눌러</strong> &lsquo;이미지 저장&rsquo;을 누르세요.
-              {gallery.length > 1 && ` (${gallery.length}장)`}
+              {en ? <>Press and <strong className="text-white">hold the image</strong>, then tap &lsquo;Save image&rsquo;.</> : <>사진을 <strong className="text-white">길게 눌러</strong> &lsquo;이미지 저장&rsquo;을 누르세요.</>}
+              {gallery.length > 1 && (en ? ` (${gallery.length} slides)` : ` (${gallery.length}장)`)}
             </p>
             <button
               onClick={() => setGallery(null)}
               className="px-4 py-2 rounded-full bg-white/15 text-white text-sm font-korean-bold flex-shrink-0"
             >
-              닫기
+              {en ? "Close" : "닫기"}
             </button>
           </div>
           <div className="max-w-md mx-auto px-4 py-5 space-y-5">
             {gallery.map((src, i) => (
               <figure key={i}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- 방금 만든 data: 그림이라 최적화 대상이 아니다 */}
-                <img src={src} alt={`카드 ${i + 1}`} className="w-full h-auto block" />
+                <img src={src} alt={en ? `Card ${i + 1}` : `카드 ${i + 1}`} className="w-full h-auto block" />
                 {gallery.length > 1 && (
                   <figcaption className="text-white/40 text-xs mt-1.5 text-center">
                     {i + 1} / {gallery.length}
@@ -474,7 +479,7 @@ function PreviewContent() {
 
       <header className="bg-surface/80 backdrop-blur-xl border-b border-white/8 fixed top-0 w-full z-50">
         <div className="flex justify-between items-center gap-2 px-4 md:px-12 h-16 w-full max-w-7xl mx-auto">
-          <Link href="/" className="flex items-center gap-2 md:gap-2.5 hover:opacity-80 transition-opacity whitespace-nowrap">
+          <Link href={en ? "/en" : "/"} className="flex items-center gap-2 md:gap-2.5 hover:opacity-80 transition-opacity whitespace-nowrap">
             <div className="w-7 h-7 rounded-lg cta-gradient flex items-center justify-center">
               <span translate="no" className="material-symbols-outlined notranslate text-white text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
                 auto_awesome
@@ -483,12 +488,12 @@ function PreviewContent() {
             <span className="font-korean-bold text-white text-base">CardGen AI</span>
           </Link>
           <div className="flex items-center gap-1.5">
-            <MobileMenu />
+            <MobileMenu en={en} />
             <button
-              onClick={() => router.push("/")}
+              onClick={() => router.push(en ? "/en" : "/")}
               className="cta-gradient text-white font-korean-bold px-5 py-2 rounded-full text-sm active:scale-95 transition-transform whitespace-nowrap"
             >
-              새로 만들기
+              {en ? "Create new" : "새로 만들기"}
             </button>
           </div>
         </div>
@@ -498,11 +503,11 @@ function PreviewContent() {
         <div className="flex items-center gap-3 mb-3 flex-wrap">
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/25">
             <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-            <span className="text-primary text-xs font-bold">생성 완료</span>
+            <span className="text-primary text-xs font-bold">{en ? "Done" : "생성 완료"}</span>
           </div>
           <div className="flex items-center gap-2 px-3 py-1 rounded-full glass-panel">
             <span className="text-white/60 text-xs">
-              {CARD_WIDTH} × {CARD_HEIGHT} · {total}장
+              {CARD_WIDTH} × {CARD_HEIGHT} · {total}{en ? " slides" : "장"}
             </span>
           </div>
         </div>
@@ -544,7 +549,7 @@ function PreviewContent() {
               <button
                 onClick={prev}
                 className="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-white/10 transition-colors"
-                aria-label="이전 카드"
+                aria-label={en ? "Previous card" : "이전 카드"}
               >
                 <span translate="no" className="material-symbols-outlined notranslate text-white text-xl">chevron_left</span>
               </button>
@@ -554,7 +559,7 @@ function PreviewContent() {
               <button
                 onClick={next}
                 className="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-white/10 transition-colors"
-                aria-label="다음 카드"
+                aria-label={en ? "Next card" : "다음 카드"}
               >
                 <span translate="no" className="material-symbols-outlined notranslate text-white text-xl">chevron_right</span>
               </button>
@@ -573,7 +578,7 @@ function PreviewContent() {
                   : "border-white/10 text-white/80 hover:bg-white/5"
               }`}
             >
-              {editing ? "고치기 닫기" : "내용 고치기"}
+              {editing ? (en ? "Close editor" : "고치기 닫기") : en ? "Edit content" : "내용 고치기"}
             </button>
 
             {editing && data && entry && (
@@ -586,16 +591,17 @@ function PreviewContent() {
                 onChange={saveEdit}
                 onAddSlide={addSlide}
                 onDeleteSlide={deleteSlide}
+                en={en}
               />
             )}
 
             <div className="glass-panel p-5">
               <h4 className="text-white font-korean-bold text-sm mb-1 flex items-center gap-2">
                 <span translate="no" className="material-symbols-outlined notranslate text-primary text-sm">palette</span>
-                디자인
+                {en ? "Design" : "디자인"}
               </h4>
               <p className="text-white/40 text-xs mb-4 font-korean-reg">
-                같은 기사로 바로 바꿔볼 수 있습니다. 다시 생성하지 않습니다.
+                {en ? "Switch designs on the same article. No need to regenerate." : "같은 기사로 바로 바꿔볼 수 있습니다. 다시 생성하지 않습니다."}
               </p>
               <div className="space-y-2">
                 {choices.map((choice) => {
@@ -616,13 +622,13 @@ function PreviewContent() {
                             isCurrent ? "text-primary font-korean-bold" : "text-white/80"
                           }`}
                         >
-                          {choice.name}
+                          {en ? (choice.nameEn ?? choice.name) : choice.name}
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/50">
-                          {BACKGROUND_LABEL[choice.background]}
+                          {en ? BACKGROUND_LABEL_EN[choice.background] : BACKGROUND_LABEL[choice.background]}
                         </span>
                       </span>
-                      <span className="block text-white/40 text-xs mt-1">{choice.description}</span>
+                      <span className="block text-white/40 text-xs mt-1">{en ? (choice.descriptionEn ?? choice.description) : choice.description}</span>
                     </button>
                   );
                 })}
@@ -635,6 +641,7 @@ function PreviewContent() {
                     current={variant}
                     onPreset={(variantId) => setCardNewsVariant(entry.id, template.id, variantId)}
                     onCustom={(color) => setCardNewsCustomAccent(entry.id, template.id, color)}
+                    en={en}
                   />
                 </div>
               )}
@@ -643,7 +650,7 @@ function PreviewContent() {
               {template.alignable && (
                 <div className="mt-5 pt-4 border-t border-white/5">
                   <div className="flex items-baseline justify-between mb-3">
-                    <span className="text-white/70 text-xs font-korean-bold">정렬</span>
+                    <span className="text-white/70 text-xs font-korean-bold">{en ? "Alignment" : "정렬"}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     {(["left", "center"] as const).map((option) => {
@@ -658,13 +665,13 @@ function PreviewContent() {
                               : "border-white/10 text-white/70 hover:bg-white/5"
                           }`}
                         >
-                          {ALIGN_LABEL[option]}
+                          {en ? ALIGN_LABEL_EN[option] : ALIGN_LABEL[option]}
                         </button>
                       );
                     })}
                   </div>
                   <p className="text-white/30 text-xs mt-2 font-korean-reg">
-                    본문이 길면 좌측이 읽기 좋습니다. 중앙은 짧고 단정적인 세트에 어울립니다.
+                    {en ? "Left reads better for longer text. Center suits short, punchy sets." : "본문이 길면 좌측이 읽기 좋습니다. 중앙은 짧고 단정적인 세트에 어울립니다."}
                   </p>
                 </div>
               )}
@@ -672,8 +679,8 @@ function PreviewContent() {
               {/* 서체. 고를 수 있는 템플릿에서만. */}
               {template.serifable && (
                 <div className="mt-5 pt-4 border-t border-white/5">
-                  <span className="block text-white/70 text-xs font-korean-bold mb-3">서체</span>
-                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="서체">
+                  <span className="block text-white/70 text-xs font-korean-bold mb-3">{en ? "Typeface" : "서체"}</span>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={en ? "Typeface" : "서체"}>
                     {(["sans", "serif"] as const).map((option) => {
                       const isCurrent = option === font;
                       return (
@@ -689,7 +696,7 @@ function PreviewContent() {
                           }`}
                           style={{ fontFamily: option === "serif" ? "'Maru Buri', serif" : undefined }}
                         >
-                          {FONT_LABEL[option]}
+                          {en ? FONT_LABEL_EN[option] : FONT_LABEL[option]}
                         </button>
                       );
                     })}
@@ -701,7 +708,7 @@ function PreviewContent() {
               {template.id === "photo-caption" && data.slides[current] && (
                 <div className="mt-5 pt-4 border-t border-white/5">
                   <label className="block text-white/70 text-xs font-korean-bold mb-2" htmlFor="caption-look">
-                    글씨 모양 · {current + 1}번째 장
+                    {en ? `Text style · Slide ${current + 1}` : `글씨 모양 · ${current + 1}번째 장`}
                   </label>
                   <div className="flex gap-2">
                     <select
@@ -717,10 +724,10 @@ function PreviewContent() {
                       }}
                       className="flex-1 min-w-0 bg-white/5 border border-white/15 rounded-lg text-white/85 text-sm py-2 px-3"
                     >
-                      <option value="">자동</option>
+                      <option value="">{en ? "Auto" : "자동"}</option>
                       {CAPTION_LOOK_IDS.map((id) => (
                         <option key={id} value={id}>
-                          {CAPTION_LOOKS[id].name}
+                          {en ? CAPTION_LOOKS[id].nameEn : CAPTION_LOOKS[id].name}
                         </option>
                       ))}
                     </select>
@@ -740,12 +747,11 @@ function PreviewContent() {
                       }}
                       className="py-2 px-3 rounded-lg border border-white/15 text-white/80 text-sm font-korean-reg hover:bg-white/5 whitespace-nowrap"
                     >
-                      모든 장에 적용
+                      {en ? "Apply to all" : "모든 장에 적용"}
                     </button>
                   </div>
                   <p className="text-white/30 text-xs mt-2 font-korean-reg leading-relaxed">
-                    자동이면 장마다 사진에서 잘 읽히는 모양을 골라 돌아가며 씁니다. 밝은 사진에서는 외곽선·색 글씨가
-                    안 보여 고르지 않습니다.
+                    {en ? "Auto picks a readable style per slide and rotates them. Outline and colour text are skipped on bright photos." : "자동이면 장마다 사진에서 잘 읽히는 모양을 골라 돌아가며 씁니다. 밝은 사진에서는 외곽선·색 글씨가 안 보여 고르지 않습니다."}
                   </p>
                 </div>
               )}
@@ -753,29 +759,29 @@ function PreviewContent() {
               {/* 사진 템플릿: 쓴 사진의 출처, 그리고 내 사진 올리기. 표지에만 사진을 쓰는 템플릿은 표지에서만. */}
               {template.background === "photo" && template.coverPhotoOnly && current > 0 && (
                 <p className="mt-5 pt-4 border-t border-white/5 text-white/40 text-xs font-korean-reg" data-cover-photo-note>
-                  이 디자인은 표지에만 사진을 씁니다. 사진은 1번째 장에서 바꿀 수 있습니다.
+                  {en ? "This design uses a photo only on the cover. Change it on slide 1." : "이 디자인은 표지에만 사진을 씁니다. 사진은 1번째 장에서 바꿀 수 있습니다."}
                 </p>
               )}
               {template.background === "photo" && !(template.coverPhotoOnly && current > 0) && (
                 <div className="mt-5 pt-4 border-t border-white/5">
-                  <span className="block text-white/70 text-xs font-korean-bold mb-2">사진</span>
+                  <span className="block text-white/70 text-xs font-korean-bold mb-2">{en ? "Photo" : "사진"}</span>
                   <p className="text-white/50 text-xs font-korean-reg mb-1">
-                    {current + 1}번째 장의 사진입니다. 장마다 따로 바꿀 수 있습니다.
+                    {en ? `Photo for slide ${current + 1}. Each slide can have its own.` : `${current + 1}번째 장의 사진입니다. 장마다 따로 바꿀 수 있습니다.`}
                   </p>
                   <p className="text-white/40 text-xs font-korean-reg leading-relaxed [overflow-wrap:anywhere]">
                     {photo?.source === "upload" ? (
-                      "직접 올린 사진을 쓰고 있습니다. 사진 표기는 붙이지 않습니다."
+                      en ? "Using your uploaded photo. No credit is added." : "직접 올린 사진을 쓰고 있습니다. 사진 표기는 붙이지 않습니다."
                     ) : photo ? (
                       <>
-                        사진: {photoCredit(photo)}{" "}
+                        {en ? "Photo" : "사진"}: {photoCredit(photo)}{" "}
                         <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                          원본 보기
+                          {en ? "View original" : "원본 보기"}
                         </a>
                         <br />
-                        상업적 사용이 허용된 라이선스의 사진입니다. 작가 표기는 카드와 캡션에 자동으로 들어갑니다.
+                        {en ? "Licensed for commercial use. Credit is added to the card and caption automatically." : "상업적 사용이 허용된 라이선스의 사진입니다. 작가 표기는 카드와 캡션에 자동으로 들어갑니다."}
                       </>
                     ) : (
-                      "이 기사에 맞는 저작권 안전한 사진을 찾지 못해 그라데이션으로 그렸습니다."
+                      en ? "No copyright-safe photo matched this article, so a gradient is used." : "이 기사에 맞는 저작권 안전한 사진을 찾지 못해 그라데이션으로 그렸습니다."
                     )}
                   </p>
                   <div className="flex gap-2 mt-3">
@@ -787,11 +793,11 @@ function PreviewContent() {
                         disabled={photoBusy}
                         className="flex-1 py-2 rounded-lg border border-white/15 text-white/80 text-sm font-korean-reg hover:bg-white/5 disabled:opacity-50"
                       >
-                        {photoBusy ? "찾는 중…" : "다른 사진"}
+                        {photoBusy ? (en ? "Searching…" : "찾는 중…") : en ? "Another photo" : "다른 사진"}
                       </button>
                     )}
                     <label className="flex-1 text-center py-2 rounded-lg border border-white/15 text-white/80 text-sm font-korean-reg cursor-pointer hover:bg-white/5">
-                      내 사진 올리기
+                      {en ? "Upload my photo" : "내 사진 올리기"}
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -809,14 +815,13 @@ function PreviewContent() {
                         onClick={removeUserPhoto}
                         className="flex-1 py-2 rounded-lg border border-white/10 text-white/50 text-sm font-korean-reg hover:bg-white/5"
                       >
-                        올린 사진 지우기
+                        {en ? "Remove uploaded photo" : "올린 사진 지우기"}
                       </button>
                     )}
                   </div>
                   <p className="text-white/30 text-xs mt-2 font-korean-reg leading-relaxed">
-                    내 가게·제품 사진이나 직접 받은 사진을 쓸 때.
-                    {!template.coverPhotoOnly && " 여러 장을 고르면 이 장부터 순서대로 들어갑니다."} 사용 권한은 올리는 분이
-                    확인해 주세요.
+                    {en ? "For your own shop or product photos." : "내 가게·제품 사진이나 직접 받은 사진을 쓸 때."}
+                    {!template.coverPhotoOnly && (en ? " Pick several and they fill from this slide in order." : " 여러 장을 고르면 이 장부터 순서대로 들어갑니다.")} {en ? "Please make sure you have the rights to use them." : "사용 권한은 올리는 분이 확인해 주세요."}
                   </p>
                   {uploadNote && <p className="text-primary text-xs mt-2 font-korean-reg" data-upload-note>{uploadNote}</p>}
                   {uploadError && <p className="text-red-400 text-xs mt-2 font-korean-reg">{uploadError}</p>}
@@ -827,7 +832,7 @@ function PreviewContent() {
             <div className="glass-panel p-5">
               <h4 className="text-white font-korean-bold text-sm mb-4 flex items-center gap-2">
                 <span translate="no" className="material-symbols-outlined notranslate text-primary text-sm">download</span>
-                내보내기
+                {en ? "Export" : "내보내기"}
               </h4>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -835,20 +840,19 @@ function PreviewContent() {
                   disabled={exporting !== null}
                   className="py-3 rounded-xl border border-white/10 hover:bg-white/5 transition-colors text-white text-sm font-korean-bold disabled:opacity-40"
                 >
-                  {inApp ? "이 카드 저장" : "이 카드 PNG"}
+                  {inApp ? (en ? "Save this card" : "이 카드 저장") : en ? "This card PNG" : "이 카드 PNG"}
                 </button>
                 <button
                   onClick={saveAll}
                   disabled={exporting !== null}
                   className="py-3 rounded-xl cta-gradient text-white text-sm font-korean-bold hover:brightness-110 transition-all disabled:opacity-40"
                 >
-                  {inApp ? "전체 저장" : "전체 ZIP"}
+                  {inApp ? (en ? "Save all" : "전체 저장") : en ? "All as ZIP" : "전체 ZIP"}
                 </button>
               </div>
               {inApp && (
                 <p className="text-white/50 text-xs mt-3 font-korean-reg leading-relaxed" data-inapp-note>
-                  {inApp} 안에서는 파일 내려받기가 막혀 있어요. 누르면 카드 이미지를 펼쳐 보여 드리니,
-                  사진을 <strong className="text-white/80">길게 눌러 저장</strong>하세요.
+                  {en ? <>Downloads are blocked inside {inApp}. Tap to open the card images, then <strong className="text-white/80">press and hold to save</strong>.</> : <>{inApp} 안에서는 파일 내려받기가 막혀 있어요. 누르면 카드 이미지를 펼쳐 보여 드리니, 사진을 <strong className="text-white/80">길게 눌러 저장</strong>하세요.</>}
                 </p>
               )}
               {exporting && (
@@ -861,26 +865,26 @@ function PreviewContent() {
 
             <div className="glass-panel p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h4 className="text-white font-korean-bold text-sm">캡션</h4>
+                <h4 className="text-white font-korean-bold text-sm">{en ? "Caption" : "캡션"}</h4>
                 <button
                   onClick={() => copy("caption")}
                   className="text-xs transition-colors"
                   style={{ color: copied === "caption" ? "#5b9bff" : "rgba(255,255,255,0.4)" }}
                 >
-                  {copied === "caption" ? "복사됨!" : "복사"}
+                  {copied === "caption" ? (en ? "Copied!" : "복사됨!") : en ? "Copy" : "복사"}
                 </button>
               </div>
               <p className="text-white/80 text-sm leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{captionText}</p>
 
               <div className="border-t border-white/5 pt-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-white font-korean-bold text-sm">해시태그</h4>
+                  <h4 className="text-white font-korean-bold text-sm">{en ? "Hashtags" : "해시태그"}</h4>
                   <button
                     onClick={() => copy("hashtags")}
                     className="text-xs transition-colors"
                     style={{ color: copied === "hashtags" ? "#5b9bff" : "rgba(255,255,255,0.4)" }}
                   >
-                    {copied === "hashtags" ? "복사됨!" : "복사"}
+                    {copied === "hashtags" ? (en ? "Copied!" : "복사됨!") : en ? "Copy" : "복사"}
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -899,14 +903,14 @@ function PreviewContent() {
             {sourceList.length > 0 && (
               <div className="glass-panel p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-white font-korean-bold text-sm">{isPromo ? "자세히 보기" : "출처"}</h4>
+                  <h4 className="text-white font-korean-bold text-sm">{isPromo ? (en ? "Learn more" : "자세히 보기") : en ? "Source" : "출처"}</h4>
                   {sourceList.some((src) => src.url) && (
                     <button
                       onClick={() => copy("sources")}
                       className="text-xs transition-colors"
                       style={{ color: copied === "sources" ? "#5b9bff" : "rgba(255,255,255,0.4)" }}
                     >
-                      {copied === "sources" ? "복사됨!" : "복사"}
+                      {copied === "sources" ? (en ? "Copied!" : "복사됨!") : en ? "Copy" : "복사"}
                     </button>
                   )}
                 </div>
@@ -926,7 +930,7 @@ function PreviewContent() {
                         </a>
                       ) : (
                         <p className="text-white/40 text-xs font-korean-reg">
-                          출처 주소를 찾지 못했습니다. 매체명으로 검색해 확인하세요.
+                          {en ? "Source URL not found. Search the outlet name to check." : "출처 주소를 찾지 못했습니다. 매체명으로 검색해 확인하세요."}
                         </p>
                       )}
                     </li>
@@ -934,8 +938,8 @@ function PreviewContent() {
                 </ul>
                 <p className="text-white/40 text-xs mt-3 leading-relaxed font-korean-reg">
                   {isPromo
-                    ? "공식 안내를 바탕으로 쓴 홍보글입니다. 게시 전에 가격·기간·장소를 한 번 더 확인하세요."
-                    : "기사 원문을 그대로 옮기지 않고 다시 쓴 내용입니다. 게시 전에 사실 관계를 한 번 더 확인하세요."}
+                    ? en ? "Promotional copy based on official information. Double-check price, dates and place before posting." : "공식 안내를 바탕으로 쓴 홍보글입니다. 게시 전에 가격·기간·장소를 한 번 더 확인하세요."
+                    : en ? "Rewritten in our own words, not copied from the article. Double-check the facts before posting." : "기사 원문을 그대로 옮기지 않고 다시 쓴 내용입니다. 게시 전에 사실 관계를 한 번 더 확인하세요."}
                 </p>
               </div>
             )}
@@ -943,13 +947,13 @@ function PreviewContent() {
             {history.length > 1 && (
               <div className="glass-panel p-5">
                 <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-white font-korean-bold text-sm">최근 생성</h4>
+                  <h4 className="text-white font-korean-bold text-sm">{en ? "Recent" : "최근 생성"}</h4>
                   <Link href="/my" className="text-primary text-xs font-korean-reg hover:underline">
-                    전체 보기 →
+                    {en ? "View all →" : "전체 보기 →"}
                   </Link>
                 </div>
                 <p className="text-white/40 text-xs mb-4 font-korean-reg">
-                  이 브라우저에만 저장됩니다. 최대 {MAX_VISIBLE_HISTORY}건까지 보여줍니다.
+                  {en ? `Saved in this browser only. Showing up to ${MAX_VISIBLE_HISTORY}.` : `이 브라우저에만 저장됩니다. 최대 ${MAX_VISIBLE_HISTORY}건까지 보여줍니다.`}
                 </p>
                 <ul className="space-y-1">
                   {history.slice(0, MAX_VISIBLE_HISTORY).map((item) => {
@@ -970,12 +974,12 @@ function PreviewContent() {
                             {item.keyword || item.data.title}
                           </span>
                           <span className="block text-white/35 text-xs mt-0.5">
-                            {formatWhen(item.createdAt)} · {item.data.slides.length}장
+                            {formatWhen(item.createdAt, en)} · {item.data.slides.length}{en ? " slides" : "장"}
                           </span>
                         </button>
                         <button
                           onClick={() => handleDelete(item.id, isCurrent)}
-                          aria-label="이 결과 삭제"
+                          aria-label={en ? "Delete this result" : "이 결과 삭제"}
                           className="w-8 h-8 rounded-lg flex items-center justify-center text-white/25 hover:text-red-400 hover:bg-white/5 transition-colors flex-shrink-0"
                         >
                           <span translate="no" className="material-symbols-outlined notranslate text-[16px]">close</span>
@@ -1003,7 +1007,7 @@ export default function PreviewPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center text-white/60 font-korean-reg">
-          불러오는 중...
+          Loading...
         </div>
       }
     >

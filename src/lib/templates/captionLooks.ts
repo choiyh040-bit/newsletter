@@ -16,6 +16,7 @@ export interface CaptionLook {
   id: CaptionLookId;
   /** 미리보기 고르기 칸에 보이는 이름 */
   name: string;
+  nameEn: string;
   /** 이 모양이 읽히는 사진 밝기 */
   on: readonly Brightness[];
   /** 글 덩어리를 어디에 둘지 */
@@ -25,13 +26,13 @@ export interface CaptionLook {
 export type Brightness = "dark" | "mid" | "bright";
 
 export const CAPTION_LOOKS: Record<CaptionLookId, CaptionLook> = {
-  bold: { id: "bold", name: "굵은 고딕 · 기울임", on: ["dark", "mid"], place: "bottom" },
-  tall: { id: "tall", name: "좁고 높은 고딕", on: ["dark", "mid"], place: "middle" },
-  outline: { id: "outline", name: "외곽선 + 흰 띠", on: ["dark"], place: "bottom" },
-  serif: { id: "serif", name: "명조 · 색", on: ["dark"], place: "top" },
-  sticker: { id: "sticker", name: "개큰글씨 스티커", on: ["dark", "mid", "bright"], place: "middle" },
-  color: { id: "color", name: "색 고딕", on: ["dark"], place: "middle" },
-  band: { id: "band", name: "검정 띠 자막", on: ["dark", "mid", "bright"], place: "bottom" },
+  bold: { id: "bold", name: "굵은 고딕 · 기울임", nameEn: "Bold sans · Italic", on: ["dark", "mid"], place: "bottom" },
+  tall: { id: "tall", name: "좁고 높은 고딕", nameEn: "Tall condensed sans", on: ["dark", "mid"], place: "middle" },
+  outline: { id: "outline", name: "외곽선 + 흰 띠", nameEn: "Outline + white band", on: ["dark"], place: "bottom" },
+  serif: { id: "serif", name: "명조 · 색", nameEn: "Serif · Colour", on: ["dark"], place: "top" },
+  sticker: { id: "sticker", name: "개큰글씨 스티커", nameEn: "Big sticker text", on: ["dark", "mid", "bright"], place: "middle" },
+  color: { id: "color", name: "색 고딕", nameEn: "Colour sans", on: ["dark"], place: "middle" },
+  band: { id: "band", name: "검정 띠 자막", nameEn: "Black band caption", on: ["dark", "mid", "bright"], place: "bottom" },
 };
 
 /** 장마다 돌아가며 쓸 차례. 이웃한 장이 같은 모양이 되지 않게 섞어 두었다. */

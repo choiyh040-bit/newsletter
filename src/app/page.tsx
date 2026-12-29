@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import TemplatePicker from "@/components/TemplatePicker";
 import TonePicker from "@/components/TonePicker";
+import LangPicker from "@/components/LangPicker";
 import MobileMenu from "@/components/MobileMenu";
 import { INFO_LINKS } from "@/components/InfoPage";
 import { FeatureCard } from "@/components/SampleCards";
 import InAppBanner from "@/components/InAppBanner";
-import { useCardNewsHistory, useIsHydrated } from "@/lib/cardNewsStore";
+import { readDesignChoice, useCardNewsHistory, useIsHydrated } from "@/lib/cardNewsStore";
+import { DEFAULT_LANG } from "@/lib/lang";
 
 /** 설명 문장을 줄 단위로 그린다. 한 원소가 한 줄이다. 좁은 화면에서는 줄 안에서 띄어쓰기 기준으로 한 번 더 넘어간다. */
 function Lines({ lines }: { lines: readonly string[] }) {
@@ -66,7 +68,7 @@ export default function LandingPage() {
     // 요약"이라는 가짜 키워드를 채웠는데, 기사 본문을 못 읽으면 서버가 **그
     // 문구로 검색을** 했다. 비워 두면 서버가 주소 자체로 검색한다.
     const extractedKeyword = query.replace(urlRegex, "").trim();
-    const params = new URLSearchParams({ keyword: extractedKeyword });
+    const params = new URLSearchParams({ keyword: extractedKeyword, lang: readDesignChoice().lang ?? DEFAULT_LANG });
     if (extractedUrl) params.append("url", extractedUrl);
     router.push(`/loading?${params.toString()}`);
   };
@@ -95,6 +97,7 @@ export default function LandingPage() {
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/my">내 카드뉴스</Link>
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/guide">사용법</Link>
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/feedback">피드백</Link>
+            <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/en">English</Link>
           </nav>
           <div className="flex items-center gap-1.5">
             <MobileMenu extra={[{ href: "#features", label: "기능" }, { href: "#examples", label: "예시" }]} />
@@ -188,6 +191,7 @@ export default function LandingPage() {
                   내 카드뉴스 {history.length}건 보기 →
                 </Link>
               )}
+              <LangPicker />
               <TonePicker />
               <TemplatePicker />
             </div>

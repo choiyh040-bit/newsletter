@@ -10,12 +10,12 @@
  * 말투마다 문장 규칙을 바꾼다.
  */
 export const TONES = [
-  { id: "news", name: "뉴스형", hint: "담담한 기사체. 기관·업계 소식에" },
-  { id: "info", name: "정보형", hint: "친근한 설명체. 꿀팁·정리 글에" },
-  { id: "promo", name: "홍보형", hint: "말 거는 말투, 참여 권유. 행사·가게·제품에" },
+  { id: "news", name: "뉴스형", hint: "담담한 기사체. 기관·업계 소식에", nameEn: "News", hintEn: "Calm, factual reporting" },
+  { id: "info", name: "정보형", hint: "친근한 설명체. 꿀팁·정리 글에", nameEn: "Guide", hintEn: "Friendly explainer, tips and roundups" },
+  { id: "promo", name: "홍보형", hint: "말 거는 말투, 참여 권유. 행사·가게·제품에", nameEn: "Promo", hintEn: "Inviting tone for events, shops, products" },
   // 패션 릴스(참고 자료 3번)처럼 반말·구어체로 툭 던지는 SNS 말투. 패션을 따로
   // 만들지 않고 말투 하나로 풀었다 — 뷰티·카페·여행에도 같은 말투가 쓰인다(2026-10-16).
-  { id: "mood", name: "감성형", hint: "반말·구어체 SNS 말투. 패션·뷰티·카페에" },
+  { id: "mood", name: "감성형", hint: "반말·구어체 SNS 말투. 패션·뷰티·카페에", nameEn: "Casual", hintEn: "Short, casual SNS voice" },
 ] as const;
 
 export type ToneId = (typeof TONES)[number]["id"];

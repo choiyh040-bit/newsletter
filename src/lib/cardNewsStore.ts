@@ -5,6 +5,7 @@ import { normalizeCardNews, type CardNews } from "./cardnews";
 import { isHexColor } from "./templates/color";
 import type { CardFont, TextAlign } from "./templates/types";
 import { isTone, type ToneId } from "./tone";
+import { isLang, type LangId } from "./lang";
 
 /**
  * 생성한 카드뉴스를 브라우저에 보관한다.
@@ -42,6 +43,8 @@ export interface CardNewsEntry {
   font?: CardFont;
   /** 만들 때 고른 말투. 저장할 때 디자인 선택과 함께 들어간다(`saveCardNews`). 미리보기가 홍보형인지 볼 때 쓴다. */
   tone?: ToneId;
+  /** 만들 때 고른 결과 언어. */
+  lang?: LangId;
   /**
    * 사용자가 직접 고른 강조색. **템플릿 id 별로** 둔다.
    * 있으면 색 조합의 강조색을 덮는다(바탕은 색 조합 그대로).
@@ -179,6 +182,8 @@ export interface DesignChoice {
   customAccents?: Record<string, string>;
   /** 글의 말투(`lib/tone.ts`). 디자인은 아니지만 "다음에 만들 때 쓸 선택"이라 함께 둔다. */
   tone?: ToneId;
+  /** 결과 언어(`lib/lang.ts`). 말투와 같은 이유로 함께 둔다. */
+  lang?: LangId;
 }
 
 /** 저장된 값에서 올바른 색만 남긴다. 손으로 고친 저장값이 화면을 깨지 않게. */
@@ -221,6 +226,7 @@ function parseDesign(raw: string): DesignChoice {
     if (v.align === "left" || v.align === "center") out.align = v.align;
     if (v.font === "sans" || v.font === "serif") out.font = v.font;
     if (isTone(v.tone)) out.tone = v.tone;
+    if (isLang(v.lang)) out.lang = v.lang;
     const accents = cleanAccents(v.customAccents);
     if (accents) out.customAccents = accents;
     return out;
@@ -252,6 +258,11 @@ export function chooseTemplate(templateId: string): void {
 /** 다음에 만들 글의 말투. */
 export function chooseTone(tone: ToneId): void {
   rememberDesign({ tone });
+}
+
+/** 다음에 만들 카드뉴스의 결과 언어. */
+export function chooseLang(lang: LangId): void {
+  rememberDesign({ lang });
 }
 
 export function chooseAlign(align: TextAlign): void {

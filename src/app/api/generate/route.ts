@@ -11,6 +11,7 @@ import {
 import { client, failure, startBudget, THINKING, withFallback } from "@/lib/gemini";
 import { findSlidePhotos } from "@/lib/photo";
 import { DEFAULT_TONE, isTone, type ToneId } from "@/lib/tone";
+import { DEFAULT_LANG, isLang, type LangId } from "@/lib/lang";
 
 /** 카드 글 길이. 사진 · 자막 템플릿을 고르면 "caption"(자막처럼 짧게). */
 type CopyMode = "full" | "caption";
@@ -96,13 +97,41 @@ const CAPTION_COPY_RULES = `
 - 상세·마무리 body 는 **딱 한 줄, 20자 이내**. 수치나 날짜 하나만 담습니다.
 - 카드에 다 못 담은 구체적인 사실은 **캡션**에 적으세요.`;
 
+
+/**
+ * 영어 결과 규칙. 한국어 프롬프트 뒤에 붙어 **언어와 줄 길이 규칙만** 덮는다.
+ * 사실 규칙·구성·강조 규칙은 그대로다. 한글 글자 수 기준(표지 한 줄 3~6자 등)을
+ * 영어에 그대로 쓰면 한 줄에 단어 하나씩 떨어지므로, 단어 수 기준으로 바꾼다.
+ */
+const ENGLISH_RULES = `
+[Output language — English. This section overrides every Korean-language and
+character-count rule above]
+- Write **all** text in English: title, badge, sub, heading, body, caption, hashtags.
+  The source material may be in Korean or English; translate the facts, do not copy sentences.
+- Tone: news = calm, factual reporting, no hype or calls to action except a quiet
+  save/share line on the last slide. info = friendly explainer. promo = inviting,
+  with participation details up front. mood = short casual SNS voice.
+- Line breaks (heading and body are arrays; one element = one line). Break at
+  natural phrase boundaries. Never leave a lone preposition or article at line end.
+  - Cover heading: 3–5 lines, **2–4 words per line**. Big type fills the cover.
+  - Detail heading: 2–3 lines, up to 6 words per line.
+  - Body: 3–4 lines, up to 8 words per line. If it does not fit, move facts to the caption.
+  - Cover sub: one line, up to 6 words. Detail sub: up to 3 words, different on each slide.
+  - Badge: a category label up to 3 words, same on every slide. e.g. "Tech News", "Travel Tips"
+- Caption: 3–5 lines in English, naming the source naturally ("According to ...").
+  No URLs; the source link is appended separately.
+- Hashtags: 5 English hashtags without the # sign.
+- Direct quotes: under 15 words, at most once in the set.
+`;
+
 function buildPrompt(
   keyword: string,
   article: string,
   material: Material = "기사 본문",
   sourceNames: string[] = [],
   tone: ToneId = DEFAULT_TONE,
-  copy: CopyMode = "full"
+  copy: CopyMode = "full",
+  lang: LangId = DEFAULT_LANG
 ): string {
   const toneRules = TONE_RULES[tone];
   return `당신은 인스타그램 카드뉴스를 만드는 한국어 에디터입니다.
@@ -244,7 +273,7 @@ ${copy === "caption" ? CAPTION_COPY_RULES + "\n" : ""}
   "source": { "name": "출처 매체명", "url": "" }
 }
 
-모든 텍스트는 한국어로 작성하세요.`;
+모든 텍스트는 한국어로 작성하세요.${lang === "en" ? ENGLISH_RULES : ""}`;
 }
 
 /**
@@ -323,9 +352,10 @@ async function finish(
   links: CardNewsSource[],
   material: Material,
   left: () => number,
-  tone: ToneId = DEFAULT_TONE
+  tone: ToneId = DEFAULT_TONE,
+  lang: LangId = DEFAULT_LANG
 ): Promise<CardNews> {
-  const withSrc = withSources(result, links, material, tone);
+  const withSrc = withSources(result, links, material, tone, lang);
   const withQuery = imageQuery ? { ...withSrc, photoQuery: imageQuery } : withSrc;
   const room = Math.min(PHOTO_MAX_MS, left() - 3_000);
   if (room < 1_500) return withQuery;
@@ -358,7 +388,7 @@ async function finish(
  * (그 주소가 바로 그 기사다). 키워드 검색이면 모델이 적은 매체명과 첫 주소의
  * 기사가 서로 다를 수 있어서, 이름도 주소 쪽(검색 근거의 사이트명)을 쓴다.
  */
-function withSources(result: CardNews, links: CardNewsSource[], material: Material, tone: ToneId = DEFAULT_TONE): CardNews {
+function withSources(result: CardNews, links: CardNewsSource[], material: Material, tone: ToneId = DEFAULT_TONE, lang: LangId = DEFAULT_LANG): CardNews {
   if (links.length === 0) return { ...result, source: result.source && { ...result.source, url: "" } };
   const [first] = links;
   // 아는 언론사면 표의 한글 이름(`pressNames.ts`)을 먼저 쓴다.
@@ -371,7 +401,7 @@ function withSources(result: CardNews, links: CardNewsSource[], material: Materi
   // 올라가게 하려는 것이다(사용자 요청). 매체명은 모델이 캡션 흐름 안에서
   // 말하고("부산일보 보도에 따르면"), 주소는 서버가 붙인다. 주소를 모델에게
   // 쓰게 하면 지어낸다.
-  const caption = [result.caption.trim(), sources.map((s) => `${tone === "promo" ? "자세히 보기" : "출처"}: ${s.name} ${s.url}`).join("\n")]
+  const caption = [result.caption.trim(), sources.map((s) => `${lang === "en" ? (tone === "promo" ? "Learn more" : "Source") : tone === "promo" ? "자세히 보기" : "출처"}: ${s.name} ${s.url}`).join("\n")]
     .filter(Boolean)
     .join("\n\n");
   return { ...result, caption, source: { name, url: first.url }, sources };
@@ -385,6 +415,7 @@ export async function POST(request: Request) {
   let links: CardNewsSource[];
   let tone: ToneId;
   let copy: CopyMode;
+  let lang: LangId;
 
   try {
     const body = await request.json();
@@ -394,6 +425,7 @@ export async function POST(request: Request) {
     links = normalizeSources(body.links);
     tone = isTone(body.tone) ? body.tone : DEFAULT_TONE;
     copy = body.copy === "caption" ? "caption" : "full";
+    lang = isLang(body.lang) ? body.lang : DEFAULT_LANG;
   } catch {
     return Response.json({ error: "요청 본문을 읽을 수 없습니다." }, { status: 400 });
   }
@@ -412,7 +444,8 @@ export async function POST(request: Request) {
     material,
     links.map((l) => l.name),
     tone,
-    copy
+    copy,
+    lang
   );
   const generate = (p: string) => (model: string, signal: AbortSignal) =>
     generateOnce(model, p, signal);
@@ -421,7 +454,7 @@ export async function POST(request: Request) {
   // 형식 문제로만 한 번 더 시도하고, 그래도 실패하면 오류로 돌려준다.
   try {
     const generated = await withFallback(generate(prompt), left, "생성", "flash");
-    return Response.json(await finish(generated, links, material, left, tone));
+    return Response.json(await finish(generated, links, material, left, tone, lang));
   } catch (firstError) {
     console.warn("[generate] 1차 실패:", firstError);
 
@@ -432,7 +465,7 @@ export async function POST(request: Request) {
     try {
       const stricter = `${prompt}\n\n[재시도 안내]\n직전 응답이 형식에 맞지 않았습니다. 여는 중괄호로 시작해 닫는 중괄호로 끝나는 JSON 하나만, 다른 글자 없이 출력하세요. 슬라이드는 반드시 ${MIN_SLIDES}~${GENERATED_MAX_SLIDES}장입니다.`;
       const generated = await withFallback(generate(stricter), left, "재시도", "flash");
-      return Response.json(await finish(generated, links, material, left, tone));
+      return Response.json(await finish(generated, links, material, left, tone, lang));
     } catch (error) {
       console.error("[generate] 최종 실패:", error);
       return failure(error, "카드뉴스 생성");

@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import { pickOfficial } from "@/lib/officialSite";
 import { pressName } from "@/lib/pressNames";
 import { isTone, type ToneId } from "@/lib/tone";
+import { DEFAULT_LANG, isLang, type LangId } from "@/lib/lang";
 import {
   client,
   failure,
@@ -34,7 +35,7 @@ async function readArticle(url: string): Promise<string> {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept-Language": "ko-KR,ko;q=0.9",
+        "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
       },
     });
     if (!res.ok) return "";
@@ -139,7 +140,25 @@ function todayKST(now = new Date()): { label: string; year: string } {
  * 홍보형 자료 모으기. 홍보형은 키워드·주소가 **홍보할 대상**(제품·서비스·가게·행사)이다. 기사를 찾아 사실을
  * 정리하면 홍보글이 아니라 기사 요약이 된다(2026-11-05 사용자: "기사 검색이 홍보에도 적용돼 남았다").
  */
-function promoPrompt(subject: string, today: { label: string; year: string }): string {
+function promoPrompt(subject: string, today: { label: string; year: string }, lang: LangId = DEFAULT_LANG): string {
+  if (lang === "en") {
+    return `Use Google Search to find information about the following product, service, shop or event, and collect facts to base a promotional carousel on.
+
+Today is ${today.label}.
+Subject to promote: ${subject}
+
+- **Run the Google Search tool before answering.** Do not rely on memory.
+- Check the **official website / official announcements** first, then reputable coverage.
+- Collect: what it is (one line), features and strengths, who it is for, price, dates and opening hours,
+  location, how to book/buy/apply, offers and events.
+- For dated events, use the **${today.year}** edition. Do not use past events.
+- Confirmed facts only. Superlatives like "first" or "largest" only when official material says so.
+  No personal reviews or subjective blog opinions.
+- Collect at least eight short, non-overlapping facts.
+- End with a "Source:" line naming where the facts came from.
+- If you confirmed the official website, add one line below it: "Official site: URL". If not confirmed, omit it.
+- Plain list, within ${RESEARCH_MAX_CHARS / 2} characters. No introduction or closing.`;
+  }
   return `Google 검색으로 다음 제품·서비스·가게·행사에 대한 정보를 찾아, 홍보 카드뉴스의 근거로 쓸 사실을 정리하세요.
 
 오늘은 ${today.label}입니다.
@@ -162,12 +181,27 @@ async function research(
   model: string,
   subject: string,
   signal?: AbortSignal,
-  tone: ToneId = "news"
+  tone: ToneId = "news",
+  lang: LangId = DEFAULT_LANG
 ): Promise<{ text: string; links: Link[] }> {
   const today = todayKST();
   const response = await client().models.generateContent({
     model,
-    contents: tone === "promo" ? promoPrompt(subject, today) : `Google 검색으로 다음 주제의 최신 한국 기사를 찾아, 카드뉴스의 근거로 쓸 사실을 정리하세요.
+    contents: tone === "promo" ? promoPrompt(subject, today, lang) : lang === "en" ? `Use Google Search to find the latest English-language news articles on the following topic, and collect facts to base a carousel on.
+
+Today is ${today.label}.
+Topic: ${subject}
+
+- **Run the Google Search tool before answering.** Do not rely on memory.
+- Base it on the most recent one or two articles. Do not mix separate stories.
+- Choose **recent articles as of today**. For recurring topics (seasonal trends, annual events), use **${today.year}** articles only, and add "${today.year}" to your search.
+- Note the publication date next to each fact.
+- Confirmed facts only: names, dates, figures, programme names, schedules.
+- Do not include anything you could not confirm in search. No speculation or evaluation.
+- Do not copy article sentences. Write short fact units in English.
+- Collect at least eight non-overlapping facts, enough to fill seven slides (five detail slides).
+- End with a "Source:" line naming the outlet and article title.
+- Plain list, within ${RESEARCH_MAX_CHARS / 2} characters. No introduction or closing.` : `Google 검색으로 다음 주제의 최신 한국 기사를 찾아, 카드뉴스의 근거로 쓸 사실을 정리하세요.
 
 오늘은 ${today.label}입니다.
 주제: ${subject}
@@ -222,12 +256,14 @@ export async function POST(request: Request) {
   let keyword: string;
   let url: string;
   let tone: ToneId;
+  let lang: LangId;
 
   try {
     const body = await request.json();
     keyword = typeof body.keyword === "string" ? body.keyword.trim() : "";
     url = typeof body.url === "string" ? body.url.trim() : "";
     tone = isTone(body.tone) ? body.tone : "news";
+    lang = isLang(body.lang) ? body.lang : DEFAULT_LANG;
   } catch {
     return Response.json({ error: "요청 본문을 읽을 수 없습니다." }, { status: 400 });
   }
@@ -258,7 +294,7 @@ export async function POST(request: Request) {
   try {
     // 검색은 flash 부터 쓴다. lite 는 출처 주소를 주지 않는다(gemini.ts 의 Tier).
     const { text: evidence, links } = await withFallback(
-      (model, signal) => research(model, subject, signal, tone),
+      (model, signal) => research(model, subject, signal, tone, lang),
       left,
       "검색",
       "flash"

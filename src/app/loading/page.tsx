@@ -6,6 +6,7 @@ import Link from "next/link";
 import AdSlot, { AD_SLOTS } from "@/components/AdSlot";
 import { readDesignChoice, saveCardNews } from "@/lib/cardNewsStore";
 import { DEFAULT_TONE } from "@/lib/tone";
+import { DEFAULT_LANG, isLang } from "@/lib/lang";
 
 /**
  * 단계마다 보여 줄 문구와, 그 단계에서 막대가 갈 수 있는 끝.
@@ -14,6 +15,14 @@ import { DEFAULT_TONE } from "@/lib/tone";
  * 시간에 맞춰 돌렸는데, 이제는 실제로 어느 단계인지 안다. 막대도 단계를
  * 넘지 못하게 막는다. 자료를 다 모으기 전에 "캡션 작성 중"이 뜨면 거짓말이다.
  */
+const STAGES_EN = {
+  research: { cap: 45, messages: ["Checking sources...", "Searching the latest news..."] },
+  generate: {
+    cap: 95,
+    messages: ["Planning the slides...", "Rewriting the copy...", "Fixing line breaks...", "Writing caption and hashtags..."],
+  },
+} as const;
+
 const STAGES = {
   research: { cap: 45, messages: ["자료 확인 중...", "최신 정보 검색 중..."] },
   generate: {
@@ -53,6 +62,12 @@ function LoadingContent() {
   const searchParams = useSearchParams();
   const keyword = searchParams.get("keyword") ?? "";
   const url = searchParams.get("url") ?? "";
+  // 결과 언어는 주소(?lang=en)로 받는다. 홈이 고른 언어를 실어 보낸다.
+  // 렌더 중에 localStorage 를 읽으면 서버 화면과 달라져 하이드레이션이 깨진다.
+  const langParam = searchParams.get("lang");
+  const lang = isLang(langParam) ? langParam : DEFAULT_LANG;
+  const en = lang === "en";
+  const stages = en ? STAGES_EN : STAGES;
 
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState<Stage>("research");
@@ -78,8 +93,8 @@ function LoadingContent() {
     const tick = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 500);
 
     const animInterval = setInterval(() => {
-      const { cap, messages } = STAGES[currentStage];
-      const floor = currentStage === "research" ? 0 : STAGES.research.cap;
+      const { cap, messages } = stages[currentStage];
+      const floor = currentStage === "research" ? 0 : stages.research.cap;
       currentProgress = Math.min(currentProgress + increment, cap);
       setProgress(currentProgress);
       const within = (currentProgress - floor) / (cap - floor);
@@ -114,10 +129,10 @@ function LoadingContent() {
         // 생성을 다 하면 합이 서버의 55초 예산을 넘었다. 요청마다 예산이
         // 따로이므로 나누면 단계마다 온전히 쓴다.
         // 말투도 자료 모으기에 넘긴다. 홍보형이면 기사가 아니라 제품·서비스 정보를 모은다(2026-11-05).
-        const material = await call("/api/research", { keyword, url, tone: readDesignChoice().tone ?? DEFAULT_TONE });
+        const material = await call("/api/research", { keyword, url, tone: readDesignChoice().tone ?? DEFAULT_TONE, lang });
 
         currentStage = "generate";
-        currentProgress = Math.max(currentProgress, STAGES.research.cap);
+        currentProgress = Math.max(currentProgress, stages.research.cap);
         setStage("generate");
         setStatusIdx(0);
 
@@ -127,6 +142,7 @@ function LoadingContent() {
         const data = await call("/api/generate", {
           ...material,
           tone: design.tone ?? DEFAULT_TONE,
+          lang,
           copy: design.templateId === "photo-caption" ? "caption" : "full",
         });
         // 결과에 고유 주소를 준다. /preview?id=... 로 넘기면 새로고침해도
@@ -140,7 +156,7 @@ function LoadingContent() {
         const finishInterval = setInterval(() => {
           p = Math.min(p + 2, 100);
           setProgress(p);
-          setStatusIdx(STAGES.generate.messages.length - 1);
+          setStatusIdx(stages.generate.messages.length - 1);
           if (p >= 100) {
             clearInterval(finishInterval);
             setTimeout(() => router.replace(`/preview?id=${id}`), 600);
@@ -159,11 +175,11 @@ function LoadingContent() {
       clearInterval(animInterval);
       clearInterval(tick);
     };
-  }, [keyword, url, router]);
+  }, [keyword, url, lang, router]);
 
   const circumference = 508;
   const dashOffset = circumference - (progress / 100) * circumference;
-  const stageMessages = STAGES[stage].messages;
+  const stageMessages = stages[stage].messages;
   const statusMessage = stageMessages[Math.min(statusIdx, stageMessages.length - 1)];
 
   if (error) {
@@ -261,11 +277,11 @@ function LoadingContent() {
               photo_camera
             </span>
             <span className="text-white/60 text-xs font-medium">
-              Instagram 카드뉴스 생성 중
+              {en ? "Creating your Instagram carousel" : "Instagram 카드뉴스 생성 중"}
             </span>
           </div>
           <button className="cta-gradient text-surface px-4 py-2 rounded-full font-korean-bold text-sm active:scale-95 transition-transform">
-            생성 중...
+            {en ? "Creating..." : "생성 중..."}
           </button>
         </nav>
       </header>
@@ -342,7 +358,7 @@ function LoadingContent() {
           {/* Status */}
           <div className="text-center space-y-3 mb-10 max-w-2xl">
             <h2 className="font-korean-bold text-xl md:text-3xl text-white leading-tight whitespace-nowrap">
-              인스타그램 카드뉴스 생성 중...
+              인스타그램 카드뉴스 {en ? "Creating..." : "생성 중..."}
             </h2>
             {/* 단계와 흐른 시간을 한 줄에 나란히 두면 휴대폰에서 둘 다 두 줄로
                 접혔다. 줄을 나누고 각 줄은 접히지 않게 한다. */}
@@ -353,8 +369,8 @@ function LoadingContent() {
             {/* 흐른 시간. 막대만 보면 멈춘 것처럼 느껴지는데, 초가 올라가면
                 적어도 돌아가고 있다는 것은 알 수 있다. */}
             <p className="font-korean-reg text-white/35 text-xs tabular-nums whitespace-nowrap">
-              {elapsed}초 지남
-              {elapsed >= 40 && " · 1분 넘게 걸릴 수 있어요"}
+              {en ? `${elapsed}s elapsed` : `${elapsed}초 지남`}
+              {elapsed >= 40 && (en ? " · This can take over a minute" : " · 1분 넘게 걸릴 수 있어요")}
             </p>
           </div>
 

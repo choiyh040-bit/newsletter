@@ -97,12 +97,12 @@ export default function LandingPage() {
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/my">내 카드뉴스</Link>
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/guide">사용법</Link>
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/feedback">피드백</Link>
-            <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/en">English</Link>
+            <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/en?lang=en" prefetch={false}>English</Link>
           </nav>
           <div className="flex items-center gap-1.5">
             {/* 휴대폰에서는 가로 메뉴가 숨으므로 언어 전환만 머리에 바로 둔다 */}
-            <Link className="md:hidden text-white/70 font-medium text-sm px-1.5 py-2 whitespace-nowrap" href="/en">English</Link>
-            <MobileMenu extra={[{ href: "#features", label: "기능" }, { href: "#examples", label: "예시" }, { href: "/en", label: "English" }]} />
+            <Link className="md:hidden text-white/70 font-medium text-sm px-1.5 py-2 whitespace-nowrap" href="/en?lang=en" prefetch={false}>English</Link>
+            <MobileMenu extra={[{ href: "#features", label: "기능" }, { href: "#examples", label: "예시" }, { href: "/en?lang=en", label: "English" }]} />
           <button
             onClick={handleGenerate}
             className="cta-gradient text-white px-3 md:px-5 py-2 rounded-full text-sm font-korean-bold hover:brightness-110 active:scale-95 transition-all shadow-lg whitespace-nowrap"

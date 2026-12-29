@@ -45,7 +45,7 @@ export default function EnHome() {
           </Link>
           <nav className="flex items-center gap-5 md:gap-8">
             <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/my">My cards</Link>
-            <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/">한국어</Link>
+            <Link className="text-white/50 font-medium hover:text-primary transition-colors text-sm" href="/?lang=ko" prefetch={false}>한국어</Link>
           </nav>
         </div>
       </header>
@@ -169,7 +169,7 @@ export default function EnHome() {
             <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/en/guide">Guide</Link>
             <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/en/privacy">Privacy</Link>
             <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/terms">Terms</Link>
-            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/">한국어</Link>
+            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/?lang=ko" prefetch={false}>한국어</Link>
           </div>
         </div>
       </footer>

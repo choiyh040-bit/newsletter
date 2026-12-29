@@ -72,6 +72,7 @@ export default function MobileMenu({ extra = [] }: { extra?: MenuItem[] }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch={item.href.includes("lang=") ? false : undefined}
                       onClick={() => setOpen(false)}
                       className="block px-6 py-3.5 text-white/85 text-[15px] font-korean-bold hover:bg-white/5"
                     >

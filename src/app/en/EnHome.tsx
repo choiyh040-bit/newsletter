@@ -165,9 +165,9 @@ export default function EnHome() {
           <span className="font-korean-bold text-white text-base">CardGen AI</span>
           <p className="text-white/30 text-xs">© 2026 CardGen AI. Powered by Gemini.</p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/about">About</Link>
-            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/guide">Guide</Link>
-            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/privacy">Privacy</Link>
+            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/en/about">About</Link>
+            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/en/guide">Guide</Link>
+            <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/en/privacy">Privacy</Link>
             <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/terms">Terms</Link>
             <Link className="text-white/30 hover:text-white/60 transition-colors text-xs" href="/">한국어</Link>
           </div>

@@ -18,20 +18,31 @@ export const INFO_LINKS = [
   { href: "/terms", label: "이용약관" },
 ] as const;
 
+export const INFO_LINKS_EN = [
+  { href: "/en/about", label: "About" },
+  { href: "/en/guide", label: "Guide & FAQ" },
+  { href: "/en/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms (Korean)" },
+  { href: "/", label: "한국어" },
+] as const;
+
 export default function InfoPage({
   title,
   lead,
+  en = false,
   children,
 }: {
   title: string;
   lead?: string;
+  /** 영어 안내 페이지. 머리·아래 링크가 영어 쪽으로 간다. */
+  en?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <>
       <header className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-white/8">
         <div className="flex justify-between items-center gap-2 px-4 md:px-12 h-16 w-full max-w-7xl mx-auto">
-          <Link href="/" className="flex items-center gap-2 md:gap-2.5 hover:opacity-80 transition-opacity whitespace-nowrap">
+          <Link href={en ? "/en" : "/"} className="flex items-center gap-2 md:gap-2.5 hover:opacity-80 transition-opacity whitespace-nowrap">
             <div className="w-8 h-8 rounded-xl cta-gradient flex items-center justify-center">
               <span translate="no" className="material-symbols-outlined notranslate text-white text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                 auto_awesome
@@ -49,10 +60,10 @@ export default function InfoPage({
             </nav>
             <MobileMenu />
             <Link
-              href="/"
+              href={en ? "/en" : "/"}
               className="cta-gradient text-white px-4 md:px-5 py-2 rounded-full text-sm font-korean-bold hover:brightness-110 transition-all whitespace-nowrap"
             >
-              만들러 가기
+              {en ? "Create cards" : "만들러 가기"}
             </Link>
           </div>
         </div>
@@ -66,7 +77,7 @@ export default function InfoPage({
         </article>
 
         <nav className="max-w-[720px] mx-auto mt-16 pt-8 border-t border-white/8 flex flex-wrap gap-x-6 gap-y-3">
-          {INFO_LINKS.map((l) => (
+          {(en ? INFO_LINKS_EN : INFO_LINKS).map((l) => (
             <Link key={l.href} href={l.href} className="text-white/50 hover:text-primary text-sm transition-colors">
               {l.label}
             </Link>

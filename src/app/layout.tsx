@@ -41,6 +41,8 @@ export const metadata: Metadata = {
     title: TITLE,
     description: SITE_DESCRIPTION,
   },
+  // 구글 서치 콘솔 소유 확인용. 확인 뒤에도 지우면 안 된다.
+  verification: { google: "ZgpktGfO1YLnkLWvZ9gHxBrqrTGuKb4OwaQGGKABbRY" },
   // 애드센스 사이트 소유 확인용. 게시자 번호가 있을 때만 붙는다.
   ...(ADSENSE_CLIENT ? { other: { "google-adsense-account": ADSENSE_CLIENT } } : {}),
 };
